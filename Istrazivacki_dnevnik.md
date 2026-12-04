@@ -529,10 +529,8 @@ Prioritet je **bolje izdvajanje veština** i **merenje na Ivaninom skupu** (Unos
 | 9 | Bolje izdvajanje bez LLM-a: dopunski rečnik tehnologija i srpskih izraza, prag pojavljivanja za materijale | veći odziv i preciznost na delu `razvoj` | sledeće |
 | 10 | Izbor embedding modela (30–50 parova, 3 modela) | izabran višejezički model | nije počelo |
 | 11 | Merenje na Ivaninom skupu (ESI128): uvoz njenih tekstova, jedno pokretanje sa unapred izabranim podešavanjima | rezultat na neviđenom testu | nije počelo |
-| 12 | Saglasnost sa Ivanom (3–5 oglasa svako) | Cohenov κ | nije počelo |
-| 13 | Eksperimenti V0–V3 i Put A / Put B na zlatnim skupovima (`eksperimenti.py` prebaciti na novu evaluaciju) | tabela odziva i preciznosti | nije počelo |
-| 14 | Prototip aplikacije: smer → oglasi i oglas → smer | `aplikacija.py` (Streamlit) | prva verzija radi |
-| 15 | Pisanje rada | tekst | nije počelo |
+| 12 | Eksperimenti V0–V3 i Put A / Put B na zlatnim skupovima (`eksperimenti.py` prebaciti na novu evaluaciju) | tabela odziva i preciznosti | nije počelo |
+| 13 | Prototip aplikacije: smer → oglasi i oglas → smer | `aplikacija.py` (Streamlit) | prva verzija radi |
 
 ---
 
