@@ -1,13 +1,14 @@
 # Podešavanja pipeline-a.
 # Engine je generički: sve što zavisi od smera, predmeta, izvora ili modela menja se ovde, ne u kodu.
 
-naziv_pokretanja: primer            # rezultati idu u rezultati/<naziv_pokretanja>/
+naziv_pokretanja: helloworld35      # rezultati idu u rezultati/<naziv_pokretanja>/
 
 # --- Korak 1: ulazni podaci ---
+# Za probu bez pravih podataka: primer_podaci/predmeti.json, primer_podaci/oglasi.csv, primer_podaci/esco_primer.csv
 podaci:
-  predmeti: primer_podaci/predmeti.json   # predmeti smera (2–3 predmeta za početak)
-  oglasi: primer_podaci/oglasi.csv        # oglasi (kolone: id, naziv, firma, izvor, link, datum, tekst, opis_firme)
-  esco: primer_podaci/esco_primer.csv     # pravi ESCO: skills_en.csv sa ESCO portala
+  predmeti: data/predmeti_ra.json   # 5 predmeta RA smera (SOA i Algebra imaju i nastavne materijale)
+  oglasi: data/oglasi.csv           # 35 aktivnih oglasa sa HelloWorld.rs, preuzeto 04.12.2026 (kolone: id, naziv, firma, izvor, link, datum, tekst, opis_firme)
+  esco: data/esco/skills_en.csv     # pravi ESCO v1.2.1, engleski
 
 # --- Korak 7: koliko teksta o predmetu sistem vidi ---
 # V0 = naziv + opis, V1 = + ishodi, V2 = + sadržaj, V3 = + nastavni materijali
@@ -46,4 +47,6 @@ llm:
 zastareo_max_udeo: 0.0              # veština smera koja se traži u <= ovom udelu oglasa je kandidat za zastareo sadržaj
 
 # --- Korak 6: test skup ---
-test_skup: primer_podaci/test_skup.csv   # kolone: oglas_id, vestina, pokriveno (da/ne)
+# Stari format (oglas_id, vestina, pokriveno da/ne), izmišljen primer; koristi ga samo istrazivanje/eksperimenti.py.
+# Pravo merenje ide na zlatnim skupovima u Ivaninom formatu: python -m istrazivanje.evaluacija_zlatni (vidi PIPELINE.md).
+test_skup: primer_podaci/test_skup.csv
