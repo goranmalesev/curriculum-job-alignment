@@ -9,7 +9,7 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić
 
 ## 0. Projekat ukratko
 
-1. Iz 2–3 predmeta smera Računarstvo i automatika na FTN-u (uz nastavne materijale) i iz oglasa za posao izvlačim **listu veština**.
+1. Iz predmeta smera Računarstvo i automatika na FTN-u (trenutno 5 predmeta, od toga 2 sa nastavnim materijalima) i iz oglasa za posao izvlačim **listu veština**.
 2. Obe liste prevodim na **iste standardne nazive** (ESCO), da bih mogao da ih uporedim.
 3. Za svaki oglas računam **meru poklapanja u oba smera**: koliko traženih veština smer pokriva i koliko od onoga što smer uči oglas traži. Tako student dobija listu poslova koji odgovaraju njegovom smeru, a fakultet vidi šta mu nedostaje.
 4. Sve što prikupim i izračunam čuvam kao **dataset** (celi oglasi, predmeti, veštine), koji je i sam jedan od rezultata.
@@ -40,10 +40,10 @@ Kako su delovi sistema povezani: odeljak 3 (Arhitektura sistema).
 |---|---|---|
 | Program | Računarstvo, UAE University, 85 predmeta | FTN, Računarstvo i automatika |
 | Šta čitaju iz predmeta | samo ishode učenja | opis, ishode, sadržaj, materijale (poredim šta pomaže) |
-| Oglasi | 30, isečeni na rečenice-zahteve (483) | ~200, iz njih LLM izvlači veštine |
-| Izvlačenje veština | dva LLM-a, neslaganja se rešavaju u dva koraka | jedan LLM (fiksiran model), uz citat iz teksta |
+| Oglasi | 30, isečeni na rečenice-zahteve (483) | 35 sa HelloWorld.rs (cilj ~200), ceo tekst oglasa |
+| Izvlačenje veština | dva LLM-a, neslaganja se rešavaju u dva koraka | trenutno rečnik (ESCO nazivi i sinonimi u tekstu); LLM uz citat iz teksta je pripremljen kao druga tehnika |
 | Standardizacija | ESCO, SBERT, prag sličnosti 0,50 | ESCO preko višejezičkog embeddinga + LLM bira tačnu veštinu; poredim i put bez ESCO-a |
-| Provera | uzorak od 50 zapisa, Cohenov κ = 0,79 za polje veštine | ručno označenih 50 oglasa, preciznost i odziv |
+| Provera | uzorak od 50 zapisa, Cohenov κ = 0,79 za polje veštine | Ivanin označeni skup kao test (20 oglasa) i moj skup za razvoj (20 oglasa); odziv i preciznost po ESCO URI-ju, saglasnost (κ) na 3–5 zajedničkih oglasa |
 | Jezik | engleski | srpski + engleski |
 | Rezultat | jaz po oblastima računarstva | jaz + lista poslova za studenta |
 
@@ -79,9 +79,9 @@ Postupak objašnjavam na jednom primeru. **Nazivi predmeta, tekst oglasa i broje
 
 ### Korak 1 — Prikupljam podatke
 
-**Kurikulum.** Fokusiram se na **2–3 predmeta** smera *Računarstvo i automatika*. Za njih ne uzimam samo knjigu predmeta (naziv, cilj, ishodi, sadržaj, literatura), nego i **nastavne materijale** (slajdove, zadatke), jer oni najbolje pokazuju šta se na predmetu stvarno uči. Engine pravim generički, tako da se kasnije isti postupak pokrene za bilo koji predmet ili smer.
+**Kurikulum.** Fokusiram se na mali broj predmeta smera *Računarstvo i automatika* (smernica: 2–3 predmeta; trenutno ih je 5, a nastavne materijale imaju Algebra i Service Oriented Architectures). Za njih ne uzimam samo knjigu predmeta (naziv, cilj, ishodi, sadržaj, literatura), nego i **nastavne materijale** (slajdove, zadatke), jer oni najbolje pokazuju šta se na predmetu stvarno uči. Engine pravim generički, tako da se kasnije isti postupak pokrene za bilo koji predmet ili smer.
 
-**Oglasi.** Sa portala (LinkedIn, Infostud, HelloWorld; konačan izbor zavisi od uslova korišćenja) prikupljam oglase za poslove koji odgovaraju smeru („Java developer“, „Software engineer“, „QA engineer“...). Za početak je dovoljno oko 200 oglasa. Pre prikupljanja proveravam uslove korišćenja sajta i `robots.txt`. Ne čuvam lične podatke, a sirove oglase ne stavljam u javni repozitorijum.
+**Oglasi.** Sa portala (LinkedIn, Infostud, HelloWorld; konačan izbor zavisi od uslova korišćenja) prikupljam oglase za poslove koji odgovaraju smeru („Java developer“, „Software engineer“, „QA engineer“...). Za početak je dovoljno oko 200 oglasa; trenutno imam 35 aktivnih oglasa sa HelloWorld.rs (04.12.2026). Pre prikupljanja proveravam uslove korišćenja sajta i `robots.txt`. Ne čuvam lične podatke, a sirove oglase ne stavljam u javni repozitorijum.
 
 **Dataset kao rezultat.** Sve što prikupim i obradim čuvam kao skup podataka (dataset), koji je i sam jedan od rezultata projekta:
 
@@ -161,15 +161,25 @@ Oba prikaza dolaze iz **iste tabele** (oglasi × veštine × predmeti), samo je 
 
 ### Korak 6 — Proveravam koliko sistem greši
 
-1. Ručno pregledam 50 oglasa i za svaku veštinu zapišem da li je smer pokriva (ja odlučujem, gledajući opise predmeta).
-2. Sistem uradi isto automatski.
-3. Poredim:
-   - **Preciznost:** kada sistem kaže „pokriveno“, koliko često je u pravu?
-   - **Odziv:** od svih veština koje su stvarno pokrivene, koliko ih je sistem našao?
+Proveru radim na **označenim (zlatnim) skupovima** u Ivaninom formatu. Jedan skup ima dva fajla:
 
-Ako stignem, neko drugi nezavisno označi isti skup, pa proverim koliko se slažemo.
+| Fajl | Šta sadrži |
+|---|---|
+| `izdvajanje.csv` | kompetencije iz nastavnog lista, materijala i oglasa; za svaku tip, ESCO URI (ako postoji), veza sa ESCO pojmom i doslovan citat |
+| `uparivanje.csv` | za svaku kompetenciju iz oglasa odnos prema predmetu: `pokriveno`, `djelimicno`, `preduslov` ili `nije_pokriveno`; podela na `razvoj` i `test` |
 
-**Test skup:** profesor je odredio da Ivanin dataset bude moj test skup. Na njemu merim preciznost i odziv, a ručno označavanje koristim za ono što taj dataset ne pokriva (format i sadržaj dataseta tek treba da pogledam).
+1. Sistem obradi iste tekstove (predmet i oglase iz skupa).
+2. Poredim **po ESCO URI-ju**, ne po nazivu: kompetencija je pronađena ako sistem u istom dokumentu ima isti ESCO pojam (ili jedan od prihvatljivih).
+3. Merim:
+   - **Odziv izdvajanja:** od kompetencija iz skupa, koliko ih je sistem pronašao?
+   - **Preciznost izdvajanja:** od onoga što je sistem pronašao, koliko je u skupu?
+   - **Uparivanje:** tabela „odnos u skupu × šta je sistem rekao“ (pokriveno / nije pokriveno / nije ni izvukao). Odnos ne svodim na da/ne, jer su `djelimicno` i `preduslov` posebne kategorije.
+
+**Dva skupa:**
+- **Ivanin skup (test):** predmet ESI128 (Uvod u baze podataka) i 20 oglasa sa Infostuda. Profesor ga je odredio kao moj test skup. Pošto ga nisam pravio, za moj sistem je neviđen: podešavanja biram pre merenja i ne menjam ih posle gledanja rezultata.
+- **Moj skup (razvoj):** predmet Service Oriented Architectures (E2E40N) i 20 oglasa sa HelloWorld.rs. Služi za razvoj sistema, a Ivani kao test za njen sistem. Tokom podešavanja gledam samo deo `razvoj`.
+
+**Saglasnost:** Ivana i ja označavamo i po 3–5 oglasa iz skupa onog drugog, pa računamo koliko se slažemo (Cohenov κ).
 
 ### Korak 7 — Glavni eksperiment: da li više izvora pomaže?
 
@@ -241,7 +251,7 @@ flowchart TB
     end
 
     subgraph ISTR["Istraživački deo"]
-        R1["6. Test skup:<br/>Ivanin dataset + ručno označeni oglasi"]
+        R1["6. Zlatni skupovi:<br/>Ivanin (test) + moj SOA skup (razvoj)"]
         R2["Merenje: preciznost i odziv"]
         R3["7–8. Eksperimenti:<br/>V0–V3, Put A / Put B, modeli"]
     end
@@ -287,7 +297,7 @@ Predmet prolazi **isti put** (koraci 1–3), samo što je ulaz tekst iz knjige p
 | `poredjenje` | Pravi tabelu oglasi × veštine × predmeti i računa meru poklapanja u oba smera (oglas → smer, smer → oglas) i jaz. | ESCO veštine oglasa i predmeta | mera poklapanja za svaki oglas, lista jazova |
 | `dataset` | Snima sve u skup podataka: cele oglase, predmete, izvučene veštine i poklapanja. | rezultati svih koraka | dataset (CSV/JSON) |
 | `aplikacija` | Student bira smer i vidi oglase; fakultet vidi jaz. | rezultati poređenja | prikaz u pregledaču |
-| `evaluacija` | Poredi sistem sa ručno označenim oglasima. | rezultat sistema + ručne oznake | preciznost, odziv |
+| `evaluacija` | Poredi sistem sa zlatnim skupom po ESCO URI-ju. | rezultat sistema + `izdvajanje.csv` i `uparivanje.csv` | odziv i preciznost izdvajanja, tabela uparivanja |
 | `eksperimenti` | Pokreće engine za V0–V3, Put A / Put B i različite modele i zapisuje rezultate. | podešavanja | tabela rezultata |
 
 ---
@@ -303,6 +313,7 @@ curriculum-job-alignment/
 ├── PIPELINE.md               kako se pokreće kod i koji fajl je koji korak
 ├── Projekat11.docx           pregled literature
 ├── config.yaml               sva podešavanja (predmeti, izvori, nivo V0–V3, put A/B, model, pragovi)
+├── config_soa.yaml           isto, ali samo SOA i 20 oglasa iz mog zlatnog skupa
 ├── pokreni.py                pokretanje celog pipeline-a
 ├── aplikacija.py             prototip aplikacije (Streamlit)
 ├── requirements.txt          potrebne biblioteke
@@ -317,11 +328,15 @@ curriculum-job-alignment/
 │   ├── pipeline.py           povezuje korake 1–5
 │   ├── llm.py, tekst.py      pomoćni moduli
 ├── istrazivanje/             istraživački deo (koraci 6–8)
-│   ├── evaluacija.py         6. preciznost i odziv na test skupu
+│   ├── evaluacija.py         6. prva verzija evaluacije (stari format test skupa: da/ne)
+│   ├── evaluacija_zlatni.py  6. merenje na zlatnom skupu po ESCO URI-ju (Ivanin format)
+│   ├── pripremi_zlatni_skup.py  izbor oglasa i radni fajlovi za označavanje
 │   └── eksperimenti.py       7–8. V0–V3 × Put A/B
 ├── primer_podaci/            mali izmišljeni primer za probu
-├── data/                     NE ide na git: pravi oglasi, predmeti, ESCO
-└── rezultati/                NE ide na git: izlaz pokretanja (dataset)
+├── zlatni_skup_SOA/          moj zlatni skup (oznake mogu na git; tekstovi materijala i oglasa NE)
+├── data/                     NE ide na git: pravi oglasi, predmeti, ESCO (i data/zlatni_soa/)
+├── rezultati/                NE ide na git: izlaz pokretanja (dataset)
+└── rezultati_arhiva/         NE ide na git: stara pokretanja na izmišljenim podacima
 ```
 
 ### 3.6 Tehnologije (plan, može da se promeni)
@@ -332,7 +347,7 @@ curriculum-job-alignment/
 | Čitanje PDF-a | `pdfplumber` | knjiga predmeta je u PDF-u |
 | Krouler | `requests` + `BeautifulSoup` | dovoljno za jednostavne stranice sa oglasima |
 | Embeddings | `sentence-transformers` | lako se menja model (bge-m3, multilingual-e5, mpnet) |
-| LLM | jedan model preko API-ja, odluka posle dogovora o budžetu | izvlačenje veština i izbor ESCO kandidata |
+| LLM | jedan model preko API-ja; za sada ga ne koristim (bez plaćenog API-ja, Unos 8) | izvlačenje veština i izbor ESCO kandidata |
 | Čuvanje podataka | CSV / JSON fajlovi | za ~200 oglasa baza nije potrebna |
 | Aplikacija | Streamlit | brz prototip bez posebnog frontenda |
 
@@ -340,18 +355,24 @@ curriculum-job-alignment/
 
 ## 4. Šta još ne znam (proveriti)
 
-- Da li su ishodi učenja i sadržaj dostupni za sve predmete RA, i da li mogu da dobijem nastavne materijale.
-- Koji portal za oglase dozvoljava prikupljanje.
-- Koji LLM koristim i koliki je budžet.
+- Nastavni materijali za ostale predmete (trenutno ih imaju samo Algebra i SOA).
+- Uslovi korišćenja i `robots.txt` za HelloWorld.rs (zapisati).
+- Da li ću koristiti LLM i koji (za sada ne, zbog troška).
 - Koliko dobro višejezički modeli rade za srpski (proveravam testom iz odeljka „Izbor embedding modela“).
-- Koja 2–3 predmeta biram i da li mogu da dobijem njihove nastavne materijale.
-- Kakav je Ivanin dataset: šta sadrži, u kom formatu, da li ima označene veštine.
+- Da li neko ko je slušao SOA (E2E40N) može da pregleda odnose u mom zlatnom skupu.
+- Da li smem da prosledim SOA materijale Ivani (dobijeni su od koleginice).
 - LinkedIn u uslovima korišćenja zabranjuje automatsko prikupljanje; proveriti sa profesorom da li oglase sa LinkedIna prikupljam ručno, koristim gotov dataset ili uzimam drugi portal.
 - Šta je tačno mislio pod „FTN baze“ kao izvorom za dataset.
 
 **Rešeno:** ESCO ne postoji na srpskom (postoji na 28 jezika, među njima hrvatski). Izvor: [ESCO languages](https://esco.ec.europa.eu/en/escopedia/ESCO-languages).
 
 **Rešeno:** ESCO ne pokriva sve konkretne alate: Docker i Spring Boot u njemu ne postoje (provera na v1.2.1, Unos 7).
+
+**Rešeno:** Ivanin dataset: predmet ESI128 i 20 oglasa sa Infostuda, ručno označene kompetencije sa ESCO URI-jem i odnosom prema predmetu u 4 kategorije (Unos 8).
+
+**Rešeno:** predmeti: 5 predmeta RA (Programming Languages and Data Structures, Object Oriented Programming, Operating Systems, Algebra, Service Oriented Architectures), Unos 8.
+
+**Delimično rešeno:** za oglase je korišćen HelloWorld.rs (35 oglasa, 04.12.2026, Unos 8). Uslove korišćenja i `robots.txt` za taj portal treba zapisati.
 
 ---
 
@@ -420,6 +441,64 @@ Profesor je rekao:
 - Ispravka u kodu: TF-IDF vektori se čuvaju kao retka (sparse) matrica, jer je pun oblik za ceo ESCO trošio previše memorije.
 - Još nije isprobano: višejezički embedding model, LLM, pravi predmeti i oglasi, Ivanin dataset.
 
+### Unos 8 — pravi podaci, Ivanin dataset i moj zlatni skup (04.12.2026)
+
+**Pravi podaci.**
+- Predmeti: 5 predmeta smera RA (Programming Languages and Data Structures, Object Oriented Programming, Operating Systems, Algebra, Service Oriented Architectures). Algebra i SOA imaju i nastavne materijale. Fajl `data/predmeti_ra.json`.
+- Oglasi: 35 aktivnih oglasa sa HelloWorld.rs, preuzeto 04.12.2026. Fajl `data/oglasi.csv`.
+- Pokretanje `helloworld35` (rečnik, TF-IDF, Put A, V3): prošlo od početka do kraja.
+
+**Ispravke tehnike `recnik`.**
+- Korak 2 je na pravim podacima trajao oko 15 minuta, jer se tekst pretraživao posebno za svaki od 99.623 ESCO naziva i sinonima. Sada se tekst prolazi jednom, a ceo pipeline traje oko 18 sekundi. Na 6 oglasa sam proverio da je rezultat isti kao pre.
+- Rečnik je hvatao kratke nazive kao veštine („it“, „re“, „pr“, „rt“). ESCO ih je zatim mapirao u besmislice („rt“ → *radiotherapy*, „pr“ → *public relations*). Sada se nazivi kraći od 4 znaka ne traže, osim spiska pravih tehnologija (`c#`, `sql`, `git`, `php`...), a uvedene su i zabranjene obične reči („lead“, „call“, „plan“...).
+- Efekat na `helloworld35`: veštine iz predmeta 107 → 79, iz oglasa 478 → 357, prosečno poklapanje oglas → smer 53% → 48%, jaz 111 → 103, kandidati za zastareo sadržaj 38 → 33.
+- Ostaje problem višeznačnih reči (npr. „invocation“ → *prayer*, „persist“ → *show determination*) i srpskih opisa predmeta: Operating Systems dobija samo 1 veštinu, jer rečnik traži engleske ESCO nazive.
+
+**Ivanin dataset (pregledan).**
+- Predmet ESI128 (Uvod u baze podataka, FTN) i 20 oglasa sa Infostuda.
+- `izdvajanje.csv`: 325 kompetencija (nastavni list 18, materijali 63, oglasi 244), svaka sa ESCO URI-jem gde postoji (ESCO v1.2.1).
+- `uparivanje.csv`: 244 reda sa odnosom prema ESI128: `pokriveno`, `djelimicno`, `preduslov`, `nije_pokriveno`. Podela: razvoj (6 oglasa, 71 red) i test (14 oglasa, 173 reda).
+- Provera: svi URI-ji postoje u ESCO v1.2.1, nema duplikata, citati iz oglasa su doslovni.
+- Dogovor: skup jednog je neviđen test za sistem drugog; ne razmenjujemo promptove ni izlaze sistema pre merenja.
+- Zaključak: odnos se ne svodi na da/ne. `djelimicno` i `preduslov` su posebne kategorije, a poređenje ide po ESCO URI-ju, ne po nazivu.
+
+**Moj zlatni skup za Ivanu.**
+- Predmet: Service Oriented Architectures (E2E40N), nastavni list i materijali (17 predavanja, 28 fajlova vežbi).
+- Oglasi: 20 od 35, birani srazmerno po vrsti posla, slučajno, sa semenom 0 (ne po rezultatima sistema). Podela: 6 razvoj, 14 test.
+- Isti format i uputstvo kao Ivanin skup: 49 kompetencija predmeta, 333 kompetencije iz oglasa, 333 reda uparivanja.
+- Nacrt je napravio LLM (Claude). Pregledao sam oba fajla i promenio odnos u 5 redova.
+- Ograničenje: predmet E2E40N nisam slušao, pa je pokrivenost procenjena samo iz nastavnog lista i materijala. Sve to piše u `PROCITAJ_ME.md` uz skup.
+- Paket: `data_set_goran.zip`.
+
+**Prvo merenje na mom zlatnom skupu** (pokretanje `soa_zlatni`: rečnik, TF-IDF, Put A, V3). Poređenje po ESCO URI-ju:
+
+| | Odziv | Preciznost |
+|---|---|---|
+| Predmet SOA | 62% | 14% |
+| Oglasi, razvoj | 38% | 35% |
+| Oglasi, test | 30% | 42% |
+
+- Uparivanje, deo test: od 19 kompetencija koje SOA pokriva, sistem je 17 propustio već u izdvajanju (Go, Docker, REST, mikroservisi, observability). Od 129 koje SOA ne pokriva, za 16 je rekao „pokriveno“ (Python, English, Java, C++ se usput pominju u materijalima).
+- Zaključak: najveći problem je izdvajanje. Rečnik ne nalazi tehnologije kojih nema u ESCO-u, a usputno pominjanje u materijalima računa kao gradivo.
+- Napomena: ovo nije neviđen test mog sistema (skup je pravljen uz pogled na izlaz sistema, a nacrt je pravio LLM). Služi za razvoj; tokom podešavanja gledam samo deo razvoj.
+
+**Novi fajlovi.**
+- `config_soa.yaml`: isto kao `config.yaml`, samo SOA i 20 oglasa iz zlatnog skupa.
+- `istrazivanje/pripremi_zlatni_skup.py`: bira oglase i pravi radne fajlove za označavanje.
+- `istrazivanje/evaluacija_zlatni.py`: merenje po ESCO URI-ju, sa sva 4 odnosa. Isti kod služi i za Ivanin skup.
+- Stara pokretanja na izmišljenim podacima premeštena su u `rezultati_arhiva/`.
+
+**Odluka:** za sada ne koristim plaćeni LLM API.
+
+**Sledeći korak:**
+- Poboljšati izdvajanje bez LLM-a: dopunski rečnik tehnologija i srpskih izraza povezanih sa ESCO pojmovima, prag pojavljivanja za materijale i višejezički embedding model. Merim samo na delu razvoj.
+- Izmeriti sistem na Ivaninom skupu (ESI128).
+
+### Unos 9 — sređen dnevnik (04.12.2026)
+
+- Opšti delovi dnevnika usklađeni sa stanjem posle Unosa 8: broj predmeta i oglasa (odeljci 0, 0.2, korak 1), korak 6 (zlatni skupovi, poređenje po ESCO URI-ju, 4 odnosa, razvoj/test), dijagram i moduli (3.2, 3.4), struktura repozitorijuma (3.5), LLM (3.6), otvorena pitanja (4) i sledeći koraci (6).
+- Unosi 1–8 su ostali kakvi su bili, kao zapis toga šta se kada radilo.
+
 <!--
 Šablon za nove unose:
 
@@ -435,21 +514,25 @@ Profesor je rekao:
 
 ## 6. Sledeći koraci
 
-Prioritet je **implementacija pipeline-a** (smernica sa časa 23.11.).
+Prioritet je **bolje izdvajanje veština** i **merenje na Ivaninom skupu** (Unos 8).
 
-| # | Šta radim | Rezultat |
-|---|---|---|
-| 1 | Biram 2–3 predmeta RA i skupljam knjigu predmeta + nastavne materijale | tekst predmeta u `data/` |
-| 2 | Gledam Ivanin dataset (format, šta sadrži) | odluka kako ga koristim za testiranje |
-| 3 | **Urađeno:** preuzimam ESCO (v1.2.1, CSV, engleski; hrvatski kasnije) | `data/esco/skills_en.csv` |
-| 4 | Prikupljam oglase (portal po dogovoru, LinkedIn samo ako je dozvoljeno) | oglasi u `data/` |
-| 5 | **Urađeno (prva verzija):** implementiram pipeline od početka do kraja, generički (predmeti, izvori i model kao podešavanja); isprobano na primeru | prva mera poklapanja za svaki oglas, u oba smera |
-| 6 | Snimam rezultate kao dataset (oglasi, predmeti, veštine, poklapanja) | dataset kao rezultat projekta |
-| 7 | Poredim tehnike izvlačenja veština na Ivaninom datasetu | izabrana tehnika |
-| 8 | Biram embedding model (30–50 parova, 3 modela) | izabran model |
-| 9 | Eksperimenti V0–V3 i Put A / Put B | tabela preciznosti i odziva |
-| 10 | Prototip aplikacije: smer → oglasi i oglas → smer | prototip |
-| 11 | Pisanje rada | tekst |
+| # | Šta radim | Rezultat | Status |
+|---|---|---|---|
+| 1 | Predmeti RA: knjiga predmeta + nastavni materijali | `data/predmeti_ra.json` (5 predmeta, materijali za Algebru i SOA) | urađeno; materijali za ostale predmete fale |
+| 2 | Pregled Ivaninog dataseta | format i sadržaj poznati (Unos 8) | urađeno |
+| 3 | ESCO (v1.2.1, CSV, engleski; hrvatski kasnije) | `data/esco/skills_en.csv` | urađeno |
+| 4 | Prikupljanje oglasa | 35 oglasa sa HelloWorld.rs u `data/oglasi.csv` | delimično (cilj ~200; zapisati uslove korišćenja) |
+| 5 | Pipeline od početka do kraja, generički | radi na pravim podacima (`helloworld35`) | urađeno |
+| 6 | Rezultati kao dataset (oglasi, predmeti, veštine, poklapanja) | `rezultati/<naziv_pokretanja>/` | urađeno |
+| 7 | Moj zlatni skup za Ivanu (SOA + 20 oglasa) | `zlatni_skup_SOA/`, `data_set_goran.zip` | urađeno; poslati Ivani |
+| 8 | Evaluacija po ESCO URI-ju u Ivaninom formatu | `istrazivanje/evaluacija_zlatni.py`, prvo merenje (Unos 8) | urađeno |
+| 9 | Bolje izdvajanje bez LLM-a: dopunski rečnik tehnologija i srpskih izraza, prag pojavljivanja za materijale | veći odziv i preciznost na delu `razvoj` | sledeće |
+| 10 | Izbor embedding modela (30–50 parova, 3 modela) | izabran višejezički model | nije počelo |
+| 11 | Merenje na Ivaninom skupu (ESI128): uvoz njenih tekstova, jedno pokretanje sa unapred izabranim podešavanjima | rezultat na neviđenom testu | nije počelo |
+| 12 | Saglasnost sa Ivanom (3–5 oglasa svako) | Cohenov κ | nije počelo |
+| 13 | Eksperimenti V0–V3 i Put A / Put B na zlatnim skupovima (`eksperimenti.py` prebaciti na novu evaluaciju) | tabela odziva i preciznosti | nije počelo |
+| 14 | Prototip aplikacije: smer → oglasi i oglas → smer | `aplikacija.py` (Streamlit) | prva verzija radi |
+| 15 | Pisanje rada | tekst | nije počelo |
 
 ---
 
