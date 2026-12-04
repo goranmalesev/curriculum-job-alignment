@@ -4,17 +4,17 @@ Kod prati metodologiju iz `Istrazivacki_dnevnik.md`. Svaki korak je poseban fajl
 
 ## Arhitektura pipeline-a
 
-Dijagram prikazuje kako podaci prolaze kroz kod: od ulaznih fajlova, kroz pet koraka engine-a, do rezultata (dataset) i aplikacije. Istraživački deo ne pravi poseban sistem, nego isti pipeline pokreće više puta sa drugim podešavanjima.
+Dijagram prikazuje kako podaci prolaze kroz kod: od ulaznih fajlova, kroz pet koraka engine-a, do rezultata (dataset) i aplikacije. Istraživački deo ne pravi poseban sistem, nego isti pipeline pokreće više puta sa drugim podešavanjima i meri rezultat na zlatnim skupovima.
 
 ```mermaid
 flowchart TB
-    subgraph ULAZ["Ulazni podaci (data/ ili primer_podaci/)"]
-        P["predmeti.json<br/>naziv, opis, ishodi,<br/>sadržaj, materijali"]
+    subgraph ULAZ["Ulazni podaci (data/)"]
+        P["predmeti_ra.json<br/>naziv, opis, ishodi,<br/>sadržaj, materijali"]
         O["oglasi.csv<br/>ceo tekst oglasa,<br/>firma, izvor, datum"]
-        E["ESCO skills_en.csv<br/>13.960 veština"]
+        E["ESCO skills_en.csv<br/>v1.2.1, 13.960 veština"]
     end
 
-    CFG["config.yaml<br/>nivo V0–V3, put A/B,<br/>tehnika, model, pragovi"]
+    CFG["config.yaml / config_soa.yaml<br/>nivo V0–V3, put A/B,<br/>tehnika, model, pragovi"]
     RUN["pokreni.py → engine/pipeline.py"]
 
     subgraph ENGINE["engine/ — softverski deo"]
@@ -32,10 +32,9 @@ flowchart TB
     APP["aplikacija.py (Streamlit)<br/>Smer → oglasi · Oglas → smer · Za fakultet"]
 
     subgraph ISTR["istrazivanje/ — istraživački deo"]
-        T["test_skup.csv<br/>(Ivanin dataset)"]
-        EV["evaluacija.py<br/>preciznost, odziv, F1"]
+        Z["Zlatni skupovi (Ivanin format)<br/>izdvajanje.csv + uparivanje.csv<br/>Ivanin (test) · zlatni_skup_SOA (razvoj)"]
+        EV["evaluacija_zlatni.py<br/>odziv i preciznost po ESCO URI-ju,<br/>tabela uparivanja (4 odnosa)"]
         EX["eksperimenti.py<br/>V0–V3 × Put A/B"]
-        TAB["rezultati/eksperimenti.csv"]
     end
 
     P --> K1
@@ -47,22 +46,20 @@ flowchart TB
     K5 --> D --> APP
     EX -. "pokreće pipeline<br/>sa drugim podešavanjima" .-> RUN
     D --> EV
-    T --> EV
-    EV --> TAB
-    EX --> TAB
+    Z --> EV
 ```
 
 ### Šta ulazi i izlazi iz svakog koraka
 
 | Korak | Ulaz | Izlaz |
 |---|---|---|
-| 1. `ucitavanje.py` | `predmeti.json`, `oglasi.csv`, nivo iz `config.yaml` | čist tekst svakog predmeta i oglasa |
+| 1. `ucitavanje.py` | `predmeti_ra.json`, `oglasi.csv`, nivo iz `config.yaml` | čist tekst svakog predmeta i oglasa |
 | 2. `ekstrakcija.py` | tekst | lista veština, uz citat iz teksta za svaku |
 | 3. `esco.py` | lista veština, ESCO | ESCO naziv i ID za svaku veštinu (ili „nema u ESCO-u“) |
 | 4. `poredjenje.py` | ESCO veštine oglasa i predmeta | za svaku veštinu iz oglasa: pokrivena ili ne, kojim predmetom |
 | 5. `poredjenje.py`, `dataset.py` | tabela iz koraka 4 | mera poklapanja po oglasu (oba smera), jaz, zastareo sadržaj, dataset u CSV-u |
 | aplikacija | dataset iz `rezultati/` | prikaz za studenta i fakultet |
-| evaluacija | dataset + test skup | preciznost, odziv, F1 |
+| evaluacija | dataset + zlatni skup | odziv i preciznost izdvajanja, tabela uparivanja |
 | eksperimenti | `config.yaml` + lista nivoa i puteva | tabela rezultata za sve kombinacije |
 
 ## Koji fajl je koji korak
@@ -74,22 +71,29 @@ flowchart TB
 | 3. Prevođenje na ESCO | `engine/esco.py`, `engine/embedding.py` | prvo tačan naziv; ako ga nema: embedding → top-k kandidata → izbor (LLM ili prag) |
 | 4. Poređenje | `engine/poredjenje.py` | pokrivenost svake veštine; mera poklapanja za svaki oglas u **oba smera** |
 | 5. Rezultat | `engine/poredjenje.py`, `engine/dataset.py`, `aplikacija.py` | jaz, zastareo sadržaj, dataset, aplikacija |
-| 6. Provera | `istrazivanje/evaluacija.py` | preciznost i odziv na test skupu |
+| 6. Provera | `istrazivanje/evaluacija_zlatni.py` | merenje na zlatnom skupu po ESCO URI-ju (Ivanin format) |
+| 6. Provera (stara verzija) | `istrazivanje/evaluacija.py` | preciznost i odziv na test skupu u formatu `oglas_id, vestina, pokriveno (da/ne)` |
+| 6. Priprema zlatnog skupa | `istrazivanje/pripremi_zlatni_skup.py` | bira oglase za označavanje i pravi ulaz za pipeline (`data/zlatni_soa/`) |
 | 7–8. Eksperimenti | `istrazivanje/eksperimenti.py` | sve kombinacije V0–V3 × Put A/B |
 | ceo tok | `engine/pipeline.py`, `pokreni.py` | povezuje korake 1–5 |
 
-Sva podešavanja su u `config.yaml` (generički engine: smer, predmeti, izvori, model i pragovi se menjaju tamo, ne u kodu).
+Sva podešavanja su u `config.yaml` (generički engine: smer, predmeti, izvori, model i pragovi se menjaju tamo, ne u kodu). `config_soa.yaml` je isto, samo sa predmetom SOA i 20 oglasa iz zlatnog skupa.
 
 ## Pokretanje
 
 ```bash
 pip install -r requirements.txt
 
-python pokreni.py                         # ceo pipeline, rezultati u rezultati/primer/
+python pokreni.py                         # ceo pipeline, rezultati u rezultati/helloworld35/
 python pokreni.py --nivo V1 --put B       # druga podešavanja
-python -m istrazivanje.eksperimenti       # V0–V3 × Put A/B → rezultati/eksperimenti.csv
-streamlit run aplikacija.py               # aplikacija u pregledaču
+streamlit run aplikacija.py               # aplikacija u pregledaču (http://localhost:8501)
+
+# merenje na mom zlatnom skupu (SOA + 20 oglasa)
+python -m istrazivanje.pripremi_zlatni_skup --podaci   # jednom: pravi data/zlatni_soa/
+python -m istrazivanje.evaluacija_zlatni               # pipeline sa config_soa.yaml + merenje
 ```
+
+`python -m istrazivanje.eksperimenti` još koristi stari test skup (`primer_podaci/test_skup.csv`, izmišljeni podaci), pa ga ne treba pokretati dok se ne prebaci na `evaluacija_zlatni.py`.
 
 ## Šta se dobija (dataset)
 
@@ -105,10 +109,52 @@ U `rezultati/<naziv_pokretanja>/`:
 | `jaz.csv` | tražene veštine koje smer ne pokriva, po učestalosti |
 | `zastareo.csv` | veštine koje se uče, a ne traže (kandidati za proveru) |
 | `config.yaml` | podešavanja pokretanja, da bi moglo da se ponovi |
+| `evaluacija_uparivanje.csv` | samo kod merenja na zlatnom skupu: za svaki red zlatnog skupa šta je sistem rekao |
+
+Trenutna pokretanja:
+
+| Pokretanje | Podaci |
+|---|---|
+| `helloworld35` | 5 predmeta RA, 35 oglasa sa HelloWorld.rs (04.12.2026) |
+| `soa_zlatni` | predmet SOA (E2E40N), 20 oglasa iz zlatnog skupa |
+
+Stara pokretanja na izmišljenim podacima su u `rezultati_arhiva/`.
+
+## Zlatni skupovi (provera)
+
+Format je preuzet od Ivane, da bi oba skupa mogla da se razmene. Jedan skup ima dva fajla:
+
+| Fajl | Sadržaj |
+|---|---|
+| `izdvajanje.csv` | `doc_id, naziv, tip, esco_uri, veza, esco_prihvatljivi, dokaz, izvor_fajl, napomena`: kompetencije iz nastavnog lista, materijala i oglasa |
+| `uparivanje.csv` | `doc_id, naziv, tip, esco_uri, veza, dokaz, predmet, dio, odnos, kompetencije_predmeta, anotator, napomena`: odnos svake kompetencije iz oglasa prema predmetu |
+
+- `odnos`: `pokriveno`, `djelimicno`, `preduslov` ili `nije_pokriveno` (kodne vrednosti ostaju kao u Ivaninom formatu).
+- `dio`: `razvoj` (za podešavanje sistema) ili `test` (meri se jednom, na kraju).
+- Poređenje ide po ESCO URI-ju: kompetencija je pronađena ako sistem u istom dokumentu ima isti ESCO pojam ili jedan od `esco_prihvatljivi`.
+
+| Skup | Predmet | Oglasi | Uloga za moj sistem |
+|---|---|---|---|
+| Ivanin | ESI128 (Uvod u baze podataka) | 20 sa Infostuda | test (neviđen) |
+| `zlatni_skup_SOA/` | E2E40N (Service Oriented Architectures) | 20 sa HelloWorld.rs | razvoj; Ivani služi kao test |
+
+## Rezultat na pravim podacima
+
+**`helloworld35`** (rečnik, TF-IDF, Put A, V3): 79 veština iz predmeta, 357 iz oglasa, prosečno poklapanje oglas → smer 48%, jaz 103 veštine, 33 kandidata za zastareo sadržaj.
+
+**Merenje na mom zlatnom skupu** (`soa_zlatni`, ista podešavanja):
+
+| | Odziv | Preciznost |
+|---|---|---|
+| Predmet SOA | 62% | 14% |
+| Oglasi, razvoj | 38% | 35% |
+| Oglasi, test | 30% | 42% |
+
+Od 19 kompetencija u test delu koje SOA pokriva, sistem je 17 propustio već u izdvajanju. Detalji i zaključci: dnevnik, Unos 8.
 
 ## Rezultat na primeru (izmišljeni podaci)
 
-Pokretanje eksperimenata na podacima iz `primer_podaci/` daje:
+Prva provera da eksperiment radi (`primer_podaci/`, Unos 7):
 
 | Nivo | Put A: F1 | Put B: F1 |
 |---|---|---|
@@ -117,26 +163,36 @@ Pokretanje eksperimenata na podacima iz `primer_podaci/` daje:
 | V2 (+ sadržaj) | 0,67 | 0,57 |
 | V3 (+ materijali) | 1,00 | 0,95 |
 
-Ovi brojevi **ne znače ništa o pravim predmetima**, jer su primeri napravljeni tako da se vidi efekat. Pokazuju samo da eksperiment radi: što više teksta o predmetu, to više veština sistem pronađe.
+Ovi brojevi **ne znače ništa o pravim predmetima**, jer su primeri napravljeni tako da se vidi efekat.
 
 ## Pravi ESCO
 
 1. Preuzeti sa https://esco.ec.europa.eu/en/use-esco/download: Version v1.2.1, Content classification, Language en, File type csv.
 2. Iz arhive uzeti `skills_en.csv` i staviti ga u `data/esco/skills_en.csv` (folder `data/` ne ide na git).
-3. U `config.yaml` promeniti `esco: data/esco/skills_en.csv` i, po želji, `naziv_pokretanja: pravi_esco`.
+3. U `config.yaml` je već podešeno `esco: data/esco/skills_en.csv`.
 
 Ova publikacija koristi ESCO klasifikaciju Evropske komisije.
 
+## Šta ne ide na git
+
+- `data/`: pravi oglasi, predmeti, ESCO i `data/zlatni_soa/`.
+- `rezultati/` i `rezultati_arhiva/`: izlaz pokretanja.
+- `zlatni_skup_SOA/3_tekstovi/`: tuđi tekstovi (materijali predmeta i oglasi), služe samo za merenje. Oznake (`1_zlatni_skup/`) i `PROCITAJ_ME.md` mogu na git.
+- API ključevi: samo u promenljivoj okruženja, nikad u kodu.
+
 ## Šta još treba uraditi
 
-1. **Pravi podaci:** tekst 2–3 izabrana predmeta (sa materijalima) u `predmeti.json`, oglasi u `oglasi.csv`, pravi ESCO (`skills_en.csv`) umesto `esco_primer.csv`.
-2. **Ivanin dataset:** pretvoriti ga u format `oglas_id, vestina, pokriveno` (vidi `istrazivanje/evaluacija.py`).
-3. **Embedding model:** u `config.yaml` umesto `tfidf` staviti višejezički model (npr. `BAAI/bge-m3`). `tfidf` služi samo za probu: ne zna da su „baze podataka“ i „databases“ isto.
-4. **LLM:** podesiti `llm.provider` i `llm.model`, ključ staviti u promenljivu okruženja (nikad u kod).
-5. **Krouler:** funkciju `izvuci_oglas` u `engine/krouler.py` napisati za izabrani portal.
+1. **Bolje izdvajanje bez LLM-a:** dopunski rečnik tehnologija kojih nema u ESCO-u (Go, Docker, Kubernetes, REST...) i srpskih izraza, povezanih sa ESCO pojmovima; prag pojavljivanja za materijale, da se usputno pominjanje ne računa kao gradivo. Meriti samo na delu `razvoj`.
+2. **Embedding model:** u `config.yaml` umesto `tfidf` staviti višejezički model (npr. `paraphrase-multilingual-mpnet-base-v2` ili `BAAI/bge-m3`). `tfidf` služi samo za probu: ne zna da su „baze podataka“ i „databases“ isto.
+3. **Ivanin skup:** uvesti njen predmet (ESI128) i 20 oglasa kao ulaz za pipeline i izmeriti sistem jednom, sa unapred izabranim podešavanjima.
+4. **Eksperimenti:** prebaciti `eksperimenti.py` na `evaluacija_zlatni.py`.
+5. **LLM (za sada se ne koristi):** po potrebi podesiti `llm.provider` i `llm.model`, ključ u promenljivu okruženja.
+6. **Krouler:** funkciju `izvuci_oglas` u `engine/krouler.py` napisati za izabrani portal.
 
 ## Poznata ograničenja
 
-- Tehnika `recnik` nalazi samo veštine napisane istim rečima kao u ESCO-u. Pošto ESCO nema srpski, na srpskim tekstovima propušta mnogo. Zato postoji i `llm`, a evaluacija pokazuje razliku (mera `izvuceno`).
-- Veština koje nema u ESCO-u (npr. „React“ u primeru) tehnika `recnik` uopšte ne vidi.
+- Tehnika `recnik` nalazi samo veštine napisane istim rečima kao u ESCO-u. Pošto ESCO nema srpski, na srpskim tekstovima propušta mnogo (npr. Operating Systems dobija samo 1 veštinu).
+- Veštine kojih nema u ESCO-u (Go, Docker, Kubernetes, React...) tehnika `recnik` uopšte ne vidi.
+- Rečnik ne traži nazive kraće od 4 znaka (osim spiska pravih tehnologija kao `c#`, `sql`, `git`) i preskače zabranjene obične reči („lead“, „plan“...), jer su davali lažne pogotke. I dalje greši kod reči sa više značenja (npr. „invocation“ → *prayer*).
+- Usputno pominjanje u materijalima (npr. Python u primeru koda) računa se kao da predmet to uči.
 - Poređenje računa samo tačno poklapanje: ako predmet uči SQL, a oglas traži PostgreSQL, to se ne računa kao pokriveno.
