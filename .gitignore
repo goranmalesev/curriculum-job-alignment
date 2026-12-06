@@ -1,6 +1,15 @@
+# podaci (pravi oglasi, predmeti, ESCO) – ne idu javno
 data/
 rezultati/
-__pycache__/
+rezultati_arhiva/
+
+# tuđi tekstovi iz zlatnog skupa (materijali predmeta i oglasi); oznake (1_zlatni_skup/) mogu na git
+zlatni_skup_SOA/3_tekstovi/
+
+# okruženje i alati
 .venv/
+.agents/
+.claude/
+__pycache__/
 .env
 .DS_Store
