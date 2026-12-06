@@ -331,9 +331,11 @@ curriculum-job-alignment/
 │   ├── evaluacija.py         6. prva verzija evaluacije (stari format test skupa: da/ne)
 │   ├── evaluacija_zlatni.py  6. merenje na zlatnom skupu po ESCO URI-ju (Ivanin format)
 │   ├── pripremi_zlatni_skup.py  izbor oglasa i radni fajlovi za označavanje
-│   └── eksperimenti.py       7–8. V0–V3 × Put A/B
+│   ├── eksperimenti.py       7–8. stara verzija (izmišljeni test skup)
+│   └── eksperimenti_zlatni.py  7–8. V0–V3 × Put A/B na test delu zlatnog skupa
 ├── primer_podaci/            mali izmišljeni primer za probu
 ├── zlatni_skup_SOA/          moj zlatni skup (oznake mogu na git; tekstovi materijala i oglasa NE)
+├── rezultati_objavljeni/     agregatne tabele eksperimenata (samo brojevi, mogu na git)
 ├── data/                     NE ide na git: pravi oglasi, predmeti, ESCO (i data/zlatni_soa/)
 ├── rezultati/                NE ide na git: izlaz pokretanja (dataset)
 └── rezultati_arhiva/         NE ide na git: stara pokretanja na izmišljenim podacima
@@ -499,6 +501,45 @@ Profesor je rekao:
 - Opšti delovi dnevnika usklađeni sa stanjem posle Unosa 8: broj predmeta i oglasa (odeljci 0, 0.2, korak 1), korak 6 (zlatni skupovi, poređenje po ESCO URI-ju, 4 odnosa, razvoj/test), dijagram i moduli (3.2, 3.4), struktura repozitorijuma (3.5), LLM (3.6), otvorena pitanja (4) i sledeći koraci (6).
 - Unosi 1–8 su ostali kakvi su bili, kao zapis toga šta se kada radilo.
 
+### Unos 10 — eksperiment V0–V3 na zlatnom skupu i ispravka curenja (06.12.2026)
+
+**Ispravka: curenje test podataka.**
+- Listu reči koje rečnik preskače (`ZABRANJENI` u `engine/ekstrakcija.py`) pravio sam gledajući izlaz sistema. Proverio sam gde se svaka reč javlja: „absorb“, „crafting“ i „purchase“ javljaju se **samo u test oglasima**, pa bi njihovo filtriranje značilo podešavanje sistema na test skupu. Izbacio sam ih.
+- Novo pravilo (zapisano u kodu): reč sme na listu samo ako je lažni pogodak viđen van test dela (deo razvoj, oglasi van zlatnog skupa, predmeti koji nisu SOA).
+- Efekat je mali: preciznost izdvajanja na test oglasima 42% → 41%. Ranije merenje nije bilo bitno ulepšano, ali je sada metodološki čisto.
+
+**Eksperiment V0–V3 × Put A/B na test delu zlatnog skupa** (`istrazivanje/eksperimenti_zlatni.py`, rečnik, TF-IDF). Tabela: `rezultati_objavljeni/eksperimenti_zlatni_2026-12-06.csv`.
+
+| Nivo predmeta | Predmet: odziv / preciznost | Uparivanje (test): tačno pokriveno / lažno pokriveno / propušteno |
+|---|---|---|
+| V0 (naziv + opis) | 23% / 50% | 0 / 0 / 55 |
+| V1 (+ ishodi) | 23% / 50% | 0 / 0 / 55 |
+| V2 (+ sadržaj) | 23% / 33% | 0 / 0 / 55 |
+| V3 (+ materijali) | 62% / 14% | Put A: 8 / 16 / 47; Put B: 10 / 16 / 45 |
+
+- „Tačno pokriveno“ znači da zlatni skup kaže `pokriveno`, `djelimicno` ili `preduslov`, a sistem kaže pokriveno. „Propušteno“ znači da zlatni skup kaže da predmet ima veze sa veštinom, a sistem kaže da nema ili veštinu nije ni izvukao.
+- Izdvajanje iz oglasa (test deo) je isto u svim redovima: odziv 30%, preciznost 41%. Ne zavisi od nivoa predmeta.
+
+**Šta to znači.**
+- Samo iz nastavnog lista (V0–V2) sistem ne prepoznaje **nijednu** veštinu iz oglasa kao pokrivenu. Tek sa materijalima (V3) predmet počinje da se poklapa sa oglasima. To je prvi odgovor na istraživačko pitanje: **za SOA najviše pomažu nastavni materijali**. Nastavni list opisuje XML/SOAP, a materijali pokazuju Go, Docker i mikroservise.
+- Cena je preciznost: iz materijala rečnik izvuče i usputna pominjanja (preciznost na strani predmeta 14%), pa sistem 16 puta kaže „pokriveno“ kada nije.
+- Najveći problem je izdvajanje, ne poređenje: 129 od 184 reda u test delu sistem uopšte nije izvukao iz oglasa.
+- Put B je na V3 za nijansu bolji od Puta A (10 prema 8 tačno pokrivenih). Razlika je premala da bi se tumačila na 14 oglasa.
+
+**Ograničenja.**
+- Zlatni skup je napravio LLM, a pregledao sam ga ja, bez iskustva sa predmetom (Unos 8).
+- Za predmet postoji samo 49 zlatnih redova na oko 300.000 karaktera materijala, pa je deo „pogrešnih“ veština predmeta verovatno ispravan, a nedostaje u zlatnom skupu.
+- 14 test oglasa je mali uzorak.
+
+**Ostalo.**
+- Zlatni skup (`data_set_goran.zip`) poslat Ivani 06.12.2026. Pre slanja proverio sam programom: svi ESCO URI-ji postoje, svi citati su doslovno u tekstovima, svi fajlovi iz `izvor_fajl` postoje, nema imejlova ni telefona. Predložio sam proveru saglasnosti na 3–5 oglasa.
+- `engine/embedding.py` vraćen na verziju sa retkom (sparse) matricom; jedno merenje sada traje oko 15 sekundi.
+- U `engine/ekstrakcija.py` LLM ekstrakcija sada deli dugačak tekst na delove (materijali imaju i preko 300.000 karaktera).
+
+**Sledeći korak:** bolje izdvajanje (dopunski rečnik tehnologija kojih nema u ESCO-u i prag pojavljivanja za materijale) i višejezički embedding model, podešavano samo na delu razvoj mog zlatnog skupa.
+
+**Odluka:** Ivanin skup ostavljam za kraj. Prvo završavam svoj sistem, pa ga na njenom skupu merim jednom, sa unapred izabranim podešavanjima, kao pravi neviđeni test.
+
 <!--
 Šablon za nove unose:
 
@@ -514,7 +555,7 @@ Profesor je rekao:
 
 ## 6. Sledeći koraci
 
-Prioritet je **bolje izdvajanje veština** i **merenje na Ivaninom skupu** (Unos 8).
+Prioritet je **bolje izdvajanje veština** na mom zlatnom skupu (Unos 10). Merenje na Ivaninom skupu radim **na kraju**, jednom, kada je moj sistem gotov.
 
 | # | Šta radim | Rezultat | Status |
 |---|---|---|---|
@@ -524,12 +565,12 @@ Prioritet je **bolje izdvajanje veština** i **merenje na Ivaninom skupu** (Unos
 | 4 | Prikupljanje oglasa | 35 oglasa sa HelloWorld.rs u `data/oglasi.csv` | delimično (cilj ~200; zapisati uslove korišćenja) |
 | 5 | Pipeline od početka do kraja, generički | radi na pravim podacima (`helloworld35`) | urađeno |
 | 6 | Rezultati kao dataset (oglasi, predmeti, veštine, poklapanja) | `rezultati/<naziv_pokretanja>/` | urađeno |
-| 7 | Moj zlatni skup za Ivanu (SOA + 20 oglasa) | `zlatni_skup_SOA/`, `data_set_goran.zip` | urađeno; poslati Ivani |
+| 7 | Moj zlatni skup za Ivanu (SOA + 20 oglasa) | `zlatni_skup_SOA/`, `data_set_goran.zip` | urađeno; poslato Ivani 06.12.2026 |
 | 8 | Evaluacija po ESCO URI-ju u Ivaninom formatu | `istrazivanje/evaluacija_zlatni.py`, prvo merenje (Unos 8) | urađeno |
 | 9 | Bolje izdvajanje bez LLM-a: dopunski rečnik tehnologija i srpskih izraza, prag pojavljivanja za materijale | veći odziv i preciznost na delu `razvoj` | sledeće |
 | 10 | Izbor embedding modela (30–50 parova, 3 modela) | izabran višejezički model | nije počelo |
-| 11 | Merenje na Ivaninom skupu (ESI128): uvoz njenih tekstova, jedno pokretanje sa unapred izabranim podešavanjima | rezultat na neviđenom testu | nije počelo |
-| 12 | Eksperimenti V0–V3 i Put A / Put B na zlatnim skupovima (`eksperimenti.py` prebaciti na novu evaluaciju) | tabela odziva i preciznosti | nije počelo |
+| 11 | Merenje na Ivaninom skupu (ESI128): uvoz njenih tekstova, jedno pokretanje sa unapred izabranim podešavanjima | rezultat na neviđenom testu | na kraju, kada je sistem gotov |
+| 12 | Eksperimenti V0–V3 i Put A / Put B na zlatnom skupu SOA | `istrazivanje/eksperimenti_zlatni.py`, rezultat u Unosu 10 | urađeno za SOA; ponoviti posle boljeg izdvajanja i na Ivaninom skupu |
 | 13 | Prototip aplikacije: smer → oglasi i oglas → smer | `aplikacija.py` (Streamlit) | prva verzija radi |
 
 ---
