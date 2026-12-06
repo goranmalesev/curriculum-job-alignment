@@ -1,1 +1,21 @@
-
+doc_id,oglas_id,naziv,firma,vrsta_posla,dio,link,datum
+helloworld_oglasi:769845,O001,Lead Software Engineer,Pollard Digital Solutions,razvoj softvera,test,https://www.helloworld.rs/posao/Lead-Software-Engineer/Pollard-Digital-Solutions/769845,2026-12-04
+helloworld_oglasi:768244,O009,Full Stack Developer (Medior/Senior),HALO Creative Agency d.o.o.,razvoj softvera,test,https://www.helloworld.rs/posao/Full-Stack-Developer-MediorSenior/HALO-Creative-Agency-d.o.o/768244,2026-12-04
+helloworld_oglasi:768362,O010,Front-End Developer,Brezna d.o.o.,razvoj softvera,razvoj,https://www.helloworld.rs/posao/Front-End-Developer/Brezna-d.o.o/768362,2026-12-04
+helloworld_oglasi:769441,O012,Node.js Developer - iGaming Platform R&D,WorkaNova d.o.o.,razvoj softvera,razvoj,https://www.helloworld.rs/posao/Node.javascript-Developer-iGaming-Platform-RD/WorkaNova-d.o.o/769441,2026-12-04
+helloworld_oglasi:768714,O014,Software Engineer (C++ / Systems / Product),"Rubypoint, LLC",razvoj softvera,razvoj,https://www.helloworld.rs/posao/Software-Engineer-cplusplus-Systems-Product/Rubypoint-LLC/768714,2026-12-04
+helloworld_oglasi:768001,O015,Full Stack Developer (Medior/Senior),MCM 965 d.o.o.,razvoj softvera,test,https://www.helloworld.rs/posao/Full-Stack-Developer-MediorSenior/MCM-965-d.o.o/768001,2026-12-04
+helloworld_oglasi:768769,O020,Software Engineer: Core,Constructor,razvoj softvera,test,https://www.helloworld.rs/posao/Software-Engineer-Core/Constructor/768769,2026-12-04
+helloworld_oglasi:768771,O021,Staff Backend Software Engineer,Notabene,razvoj softvera,test,https://www.helloworld.rs/posao/Staff-Backend-Software-Engineer/Notabene/768771,2026-12-04
+helloworld_oglasi:769057,O025,Software Engineering Intern – PHP/LAMP,eKapija.com d.o.o.,razvoj softvera,test,https://www.helloworld.rs/posao/Software-Engineering-Intern-PHPLAMP/eKapija.com-d.o.o/769057,2026-12-04
+helloworld_oglasi:768733,O008,"Data Engineer — Snowflake, dbt & Data…",Mozaiq,podaci,razvoj,https://www.helloworld.rs/posao/Data-Engineer-Snowflake-dbt-Data-Integration/Mozaiq/768733,2026-12-04
+helloworld_oglasi:769229,O013,Data & Analytics Engineer (Databricks),Humans Here,podaci,test,https://www.helloworld.rs/posao/Data-Analytics-Engineer-Databricks/Humans-Here/769229,2026-12-04
+helloworld_oglasi:769297,O018,Senior Application Security Engineer,RevenueCat,"infrastruktura, devops, bezbednost",test,https://www.helloworld.rs/posao/Senior-Application-Security-Engineer/RevenueCat/769297,2026-12-04
+helloworld_oglasi:769501,O029,Senior Infrastructure Engineer,LiveKit,"infrastruktura, devops, bezbednost",test,https://www.helloworld.rs/posao/Senior-Infrastructure-Engineer/LiveKit/769501,2026-12-04
+helloworld_oglasi:768772,O030,Container Engineer,Supabase,"infrastruktura, devops, bezbednost",test,https://www.helloworld.rs/posao/Container-Engineer/Supabase/768772,2026-12-04
+helloworld_oglasi:768960,O031,Senior DevSecOps Engineer,Hauler Hero,"infrastruktura, devops, bezbednost",razvoj,https://www.helloworld.rs/posao/Senior-DevSecOps-Engineer/Hauler-Hero/768960,2026-12-04
+helloworld_oglasi:769652,O003,Software Developer Test Engineer,TBP Software d.o.o.,testiranje (QA),test,https://www.helloworld.rs/posao/Software-Developer-Test-Engineer/TBP-Software-d.o.o/769652,2026-12-04
+helloworld_oglasi:769445,O022,QA Engineer - iGaming Platform R&D,WorkaNova d.o.o.,testiranje (QA),test,https://www.helloworld.rs/posao/qualityassurance-Engineer-iGaming-Platform-RD/WorkaNova-d.o.o/769445,2026-12-04
+helloworld_oglasi:769451,O023,QA Automation Engineer - iGaming Platform…,WorkaNova d.o.o.,testiranje (QA),razvoj,https://www.helloworld.rs/posao/qualityassurance-Automation-Engineer-iGaming-Platform-RD/WorkaNova-d.o.o/769451,2026-12-04
+helloworld_oglasi:768783,O002,Vodeći sistem dizajner,DDOR Novi Sad,ostalo,test,https://www.helloworld.rs/posao/Vodeci-sistem-dizajner/DDOR-Novi-Sad/768783,2026-12-04
+helloworld_oglasi:769904,O033,Game Mathematician,IGT D&B d.o.o.,ostalo,test,https://www.helloworld.rs/posao/Game-Mathematician/IGT-DB-d.o.o/769904,2026-12-04
