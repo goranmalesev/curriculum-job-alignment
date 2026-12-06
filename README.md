@@ -33,9 +33,13 @@ Detaljna struktura je u dnevniku, odeljak 3.5.
 ```bash
 pip install pandas numpy scikit-learn pyyaml streamlit
 python pokreni.py                  # pipeline na primeru
-python -m istrazivanje.eksperimenti
 streamlit run aplikacija.py        # aplikacija
+
+# sa pravim podacima (data/, ne nalazi se na git-u):
+python -m istrazivanje.eksperimenti_zlatni   # eksperiment V0–V3 na zlatnom skupu SOA
 ```
+
+Detalji pokretanja: `PIPELINE.md`.
 
 ## Dva dela projekta
 
@@ -51,4 +55,6 @@ Sirovi oglasi i dokumenti kurikuluma se ne objavljuju u repozitorijumu (uslovi k
 - Oktobar 2026: pregled literature i određivanje doprinosa (`Projekat11.docx`).
 - Novembar 2026: definisani metodologija i arhitektura (`Istrazivacki_dnevnik.md`).
 - Novembar 2026: prva verzija pipeline-a, isprobana na izmišljenom primeru i sa pravim ESCO-om (v1.2.1).
-- Sledeće: pravi podaci (2–3 predmeta sa materijalima, oglasi), Ivanin dataset kao test skup, preispitivanje tehnike izvlačenja veština (LLM), izbor višejezičkog embedding modela.
+- Decembar 2026: pravi podaci (5 predmeta RA, 35 oglasa sa HelloWorld.rs), zlatni skup za predmet SOA (razmenjen sa Ivanom), merenje po ESCO URI-ju.
+- 06.12.2026: prvi odgovor na istraživačko pitanje. Za predmet SOA, samo iz nastavnog lista sistem ne vidi nijedno poklapanje sa oglasima; tek nastavni materijali ga daju (dnevnik, Unos 10).
+- Sledeće: bolje izdvajanje veština (rečnik propušta većinu veština iz oglasa), višejezički embedding model. Merenje na Ivaninom skupu (ESI128) na kraju, kao neviđeni test.
