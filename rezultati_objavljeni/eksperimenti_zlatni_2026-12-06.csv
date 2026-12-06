@@ -1,1 +1,9 @@
-
+nivo,put,ekstrakcija,embedding,predmet_odziv,predmet_preciznost,oglasi_test_odziv,oglasi_test_preciznost,tacno_pokriveno,lazno_pokriveno,tacno_nije,propusteno,nije_izvukao
+V0,A,recnik,tfidf,0.231,0.5,0.304,0.41,0,0,45,55,129
+V1,A,recnik,tfidf,0.231,0.5,0.304,0.41,0,0,45,55,129
+V2,A,recnik,tfidf,0.231,0.333,0.304,0.41,0,0,45,55,129
+V3,A,recnik,tfidf,0.615,0.136,0.304,0.41,8,16,29,47,129
+V0,B,recnik,tfidf,0.231,0.5,0.304,0.41,0,0,45,55,129
+V1,B,recnik,tfidf,0.231,0.5,0.304,0.41,0,0,45,55,129
+V2,B,recnik,tfidf,0.231,0.333,0.304,0.41,0,0,45,55,129
+V3,B,recnik,tfidf,0.615,0.136,0.304,0.41,10,16,29,45,129
