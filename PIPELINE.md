@@ -74,7 +74,8 @@ flowchart TB
 | 6. Provera | `istrazivanje/evaluacija_zlatni.py` | merenje na zlatnom skupu po ESCO URI-ju (Ivanin format) |
 | 6. Provera (stara verzija) | `istrazivanje/evaluacija.py` | preciznost i odziv na test skupu u formatu `oglas_id, vestina, pokriveno (da/ne)` |
 | 6. Priprema zlatnog skupa | `istrazivanje/pripremi_zlatni_skup.py` | bira oglase za označavanje i pravi ulaz za pipeline (`data/zlatni_soa/`) |
-| 7–8. Eksperimenti | `istrazivanje/eksperimenti.py` | sve kombinacije V0–V3 × Put A/B |
+| 7–8. Eksperimenti | `istrazivanje/eksperimenti_zlatni.py` | sve kombinacije V0–V3 × Put A/B, merenje na test delu zlatnog skupa |
+| 7–8. Eksperimenti (stara verzija) | `istrazivanje/eksperimenti.py` | isto, ali na izmišljenom test skupu (`primer_podaci/`) |
 | ceo tok | `engine/pipeline.py`, `pokreni.py` | povezuje korake 1–5 |
 
 Sva podešavanja su u `config.yaml` (generički engine: smer, predmeti, izvori, model i pragovi se menjaju tamo, ne u kodu). `config_soa.yaml` je isto, samo sa predmetom SOA i 20 oglasa iz zlatnog skupa.
@@ -91,9 +92,10 @@ streamlit run aplikacija.py               # aplikacija u pregledaču (http://loc
 # merenje na mom zlatnom skupu (SOA + 20 oglasa)
 python -m istrazivanje.pripremi_zlatni_skup --podaci   # jednom: pravi data/zlatni_soa/
 python -m istrazivanje.evaluacija_zlatni               # pipeline sa config_soa.yaml + merenje
+python -m istrazivanje.eksperimenti_zlatni             # V0–V3 × Put A/B, oko 2 minuta
 ```
 
-`python -m istrazivanje.eksperimenti` još koristi stari test skup (`primer_podaci/test_skup.csv`, izmišljeni podaci), pa ga ne treba pokretati dok se ne prebaci na `evaluacija_zlatni.py`.
+`python -m istrazivanje.eksperimenti` je stara verzija na izmišljenom test skupu (`primer_podaci/test_skup.csv`) i služi samo kao primer.
 
 ## Šta se dobija (dataset)
 
@@ -152,6 +154,17 @@ Format je preuzet od Ivane, da bi oba skupa mogla da se razmene. Jedan skup ima 
 
 Od 19 kompetencija u test delu koje SOA pokriva, sistem je 17 propustio već u izdvajanju. Detalji i zaključci: dnevnik, Unos 8.
 
+**Eksperiment V0–V3 na test delu zlatnog skupa** (`eksperimenti_zlatni`, rečnik, TF-IDF; tabela u `rezultati_objavljeni/`):
+
+| Nivo predmeta | Predmet: odziv / preciznost | Tačno pokriveno / lažno pokriveno / propušteno |
+|---|---|---|
+| V0 (naziv + opis) | 23% / 50% | 0 / 0 / 55 |
+| V1 (+ ishodi) | 23% / 50% | 0 / 0 / 55 |
+| V2 (+ sadržaj) | 23% / 33% | 0 / 0 / 55 |
+| V3 (+ materijali) | 62% / 14% | Put A 8 / 16 / 47, Put B 10 / 16 / 45 |
+
+Samo iz nastavnog lista sistem ne vidi nijedno poklapanje; tek materijali ga daju, uz cenu preciznosti. Detalji: dnevnik, Unos 10.
+
 ## Rezultat na primeru (izmišljeni podaci)
 
 Prva provera da eksperiment radi (`primer_podaci/`, Unos 7):
@@ -176,7 +189,7 @@ Ova publikacija koristi ESCO klasifikaciju Evropske komisije.
 ## Šta ne ide na git
 
 - `data/`: pravi oglasi, predmeti, ESCO i `data/zlatni_soa/`.
-- `rezultati/` i `rezultati_arhiva/`: izlaz pokretanja.
+- `rezultati/` i `rezultati_arhiva/`: izlaz pokretanja. Na git ide samo `rezultati_objavljeni/` (agregatne tabele, bez tekstova).
 - `zlatni_skup_SOA/3_tekstovi/`: tuđi tekstovi (materijali predmeta i oglasi), služe samo za merenje. Oznake (`1_zlatni_skup/`) i `PROCITAJ_ME.md` mogu na git.
 - API ključevi: samo u promenljivoj okruženja, nikad u kodu.
 
@@ -184,10 +197,10 @@ Ova publikacija koristi ESCO klasifikaciju Evropske komisije.
 
 1. **Bolje izdvajanje bez LLM-a:** dopunski rečnik tehnologija kojih nema u ESCO-u (Go, Docker, Kubernetes, REST...) i srpskih izraza, povezanih sa ESCO pojmovima; prag pojavljivanja za materijale, da se usputno pominjanje ne računa kao gradivo. Meriti samo na delu `razvoj`.
 2. **Embedding model:** u `config.yaml` umesto `tfidf` staviti višejezički model (npr. `paraphrase-multilingual-mpnet-base-v2` ili `BAAI/bge-m3`). `tfidf` služi samo za probu: ne zna da su „baze podataka“ i „databases“ isto.
-3. **Ivanin skup:** uvesti njen predmet (ESI128) i 20 oglasa kao ulaz za pipeline i izmeriti sistem jednom, sa unapred izabranim podešavanjima.
-4. **Eksperimenti:** prebaciti `eksperimenti.py` na `evaluacija_zlatni.py`.
-5. **LLM (za sada se ne koristi):** po potrebi podesiti `llm.provider` i `llm.model`, ključ u promenljivu okruženja.
-6. **Krouler:** funkciju `izvuci_oglas` u `engine/krouler.py` napisati za izabrani portal.
+3. **Eksperimenti:** urađeno za SOA (`eksperimenti_zlatni.py`, Unos 10); ponoviti posle boljeg izdvajanja.
+4. **LLM (za sada se ne koristi):** po potrebi podesiti `llm.provider` i `llm.model`, ključ u promenljivu okruženja.
+5. **Krouler:** funkciju `izvuci_oglas` u `engine/krouler.py` napisati za izabrani portal.
+6. **Na kraju, Ivanin skup:** uvesti njen predmet (ESI128) i 20 oglasa kao ulaz i izmeriti sistem jednom, sa unapred izabranim podešavanjima (neviđeni test).
 
 ## Poznata ograničenja
 
