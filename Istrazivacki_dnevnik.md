@@ -358,7 +358,7 @@ Kolone u tabeli:
 ### Nedelja 23.–29.11.2026: smernice i prva verzija programa
 
 - Smernice sa časa (23.11.): 2–3 predmeta sa nastavnim materijalima; generički program; mera poklapanja za svaki oglas, u oba smera; dataset kao rezultat; Ivanin dataset kao test skup; preispitati tehniku izvlačenja; sledeći korak je implementacija.
-- Napravio sam prvu verziju programa: ceo tok od tekstova do rezultata, sve podesivo u `config.yaml`, dve tehnike izvlačenja (rečnik i LLM), aplikacija.
+- Napravio sam prvu verziju programa: ceo tok od tekstova do rezultata, sve podesivo u `config.yaml`, dve tehnike izvlačenja: rečnik (koristi se) i LLM (pripremljen, za sada isključen)
 - Preuzeo sam pravi ESCO (v1.2.1, 13.960 veština).
 - Prva zapažanja sa pravim ESCO-om: Docker i Spring Boot ne postoje u ESCO-u; rečnik pravi greške kod običnih reči („design“ → *think creatively*).
 - Konsultacije (25.11.): uzeti predmete RA, fokus na jedan predmet, materijali od koleginice Sare, oglasi sa HelloWorld.rs.
@@ -379,8 +379,7 @@ Kolone u tabeli:
 - Za SOA tek nastavni materijali daju poklapanje sa oglasima; sam nastavni list ne daje nijedno.
 - Najveći problem je izvlačenje veština iz oglasa: većinu veština rečnik ne nađe.
 
-**Odluka.** Ivanin test skup koristim tek na kraju, jednom, kada moj sistem bude gotov, da bi to bio pravi test na neviđenim podacima.
-
+**Odluka.** Fokusiram se na jedan predmet, SOA, jer za njega imam materijale i test skup. Ivanin test skup koristim tek na kraju, jednom, kada moj sistem bude gotov, da bi to bio pravi test na neviđenim podacima.
 **Sledeće:** bolje izvlačenje veština (dopunski rečnik tehnologija kojih nema u ESCO-u, prag za usputna pominjanja u materijalima) i izbor višejezičkog embedding modela.
 
 <!--
