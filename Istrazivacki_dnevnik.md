@@ -437,9 +437,24 @@ Na delu razvoj najbolji F1 ima E0, pa po unapred dogovorenom pravilu E0 ostaje g
 
 Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), isto kao sa rečnikom.
 
+**Rezultat 5: izbor varijante po uparivanju i kombinacija embeddinga i LLM-a.** Pošto je cilj projekta uparivanje, a ne izvlačenje, uparivanje sam izmerio i na delu razvoj i izračunao F1 uparivanja. Probao sam i kombinaciju: kad je embedding siguran (sličnost ≥ 0,75), važi njegov izbor, a LLM bira samo ostale (E4, E5). Sve je izračunato iz sačuvanih odgovora, bez novih upita.
+
+| Varijanta | Razvoj (6 oglasa): tačno / lažno / propušteno | Razvoj F1 | Test (14 oglasa): tačno / lažno / propušteno | Test F1 |
+|---|---|---|---|---|
+| E0 (Put A, embedding) | 3 / 5 / 19 | 0,20 | 4 / 9 / 51 | 0,12 |
+| Put B (bez ESCO-a) | 5 / 7 / 17 | 0,29 | 10 / 20 / 45 | 0,24 |
+| **E1 (LLM, isto značenje)** | 13 / 17 / 9 | **0,50** | 20 / 30 / 35 | **0,38** |
+| E2 (LLM, isto ili širi) | 14 / 21 / 8 | 0,49 | 24 / 36 / 31 | 0,42 |
+| E4 (kombinacija, kao E1) | 13 / 20 / 9 | 0,47 | 22 / 26 / 33 | 0,43 |
+| E5 (kombinacija, kao E2) | 14 / 23 / 8 | 0,47 | 26 / 33 / 29 | 0,46 |
+
+- Po F1 uparivanja na delu razvoj najbolja je **E1**. Na testu ima F1 0,38, **tri puta više** od E0 (0,12) i bolje od Puta B (0,24).
+- Kombinacija (E4, E5) nije pomogla onako kako sam očekivao: na razvoju je malo slabija od E1. Kada je embedding siguran, LLM je uglavnom birao isto ili bolje, pa davanje prednosti embeddingu ne popravlja preciznost. Na testu su E4 i E5 nešto bolji, ali po pravilu biram po razvoju, a razlike su u okviru nekoliko redova.
+- **Važna napomena o postupku:** kriterijum (izvlačenje → uparivanje) promenio sam posle uvida u test rezultate. Sam izbor je napravljen na delu razvoj, ali to treba imati u vidu. Konačna provera biće Ivanin skup (ESI128), koji sistem nije video.
+
 **Šta sam naučio.**
 - Usko grlo je ESCO mapiranje, a ne izvlačenje.
-- Za izvlačenje je najbolji osnovni Put A (E0), a za uparivanje sa predmetom, što je glavni cilj projekta, bolji su Put B i Put A sa LLM izborom. Varijantu sam birao po izvlačenju, a to nije isto što i najbolje uparivanje. Brojevi su mali (55 veština), pa razliku od nekoliko redova ne treba tumačiti, ali razlika 4 → 20–24 je velika.
+- Za izvlačenje je najbolji osnovni Put A (E0), a za uparivanje sa predmetom, što je glavni cilj projekta, bolji su Put B i Put A sa LLM izborom. Izbor po izvlačenju nije isto što i izbor po uparivanju, pa sam varijantu ponovo izabrao po uparivanju (Rezultat 5). Brojevi su mali (55 veština), pa razliku od nekoliko redova ne treba tumačiti, ali razlika 4 → 20–24 je velika.
 - **Procena pokrivenosti zavisi od metode:** isti oglasi i isti predmet daju prosečnu pokrivenost od 9% do 44%. Zato u rezultatima uvek moram da navedem kojom metodom su dobijeni.
 - Materijali (V3) ostaju jedini izvor posle kog predmet počinje da se poklapa sa oglasima.
 
@@ -452,7 +467,7 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 1. Unaprediti aplikaciju: pretraga po veštini, unos novog oglasa i tab sa rezultatima merenja.
 2. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
 3. Sa Ivanom nezavisno označiti 3–5 istih oglasa i izračunati saglasnost.
-4. Odlučiti koju varijantu uzimam kao glavnu: po izvlačenju (E0) ili po uparivanju (Put B ili E1/E2). Odluku donosim na delu razvoj, pre gledanja testa.
+4. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
 
 
 <!--
