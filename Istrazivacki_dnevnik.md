@@ -470,6 +470,7 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 4. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
 
 
+
 <!--
 Šablon za nove unose:
 
