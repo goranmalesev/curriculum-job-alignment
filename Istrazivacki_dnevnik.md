@@ -394,6 +394,16 @@ Kolone u tabeli:
 
 **Kako je dobijeno.** Sve je mereno na zlatnom skupu SOA, isto kao u 3.2 i 3.3: varijantu biram samo po delu razvoj (6 oglasa), a na delu test (14 oglasa) samo merim. Rezultati 1–4 su sa test dela.
 
+**Oznake varijanti.** U svim varijantama veštine iz teksta izvlači isti LLM (`gpt-oss-120b`). Razlikuju se samo po tome kako veština dobija ESCO pojam. Embedding prvo nađe 5 ESCO pojmova najsličnijih veštini (kandidati), a onda:
+
+| Oznaka | Ko bira ESCO pojam među 5 kandidata |
+|---|---|
+| E0 | embedding: uzima najsličnijeg kandidata ako mu je sličnost bar 0,75, inače nijednog |
+| E1 | LLM (`gemini-3.5-flash-lite`): bira kandidata **istog značenja**, ili nijednog |
+| E2 | isto kao E1, ali sme da izabere i **širi** pojam (npr. *Spring Boot* → *Java*) |
+| E4 / E5 | kombinacija: gde je embedding siguran (≥ 0,75) važi njegov izbor, ostalo bira LLM kao u E1 / E2 |
+| Put B | ESCO se ne koristi: veština iz oglasa se poredi direktno sa veštinama predmeta (sličnost naziva ≥ 0,7) |
+
 **Rezultat 1: LLM izvlačenje (test deo, nivo V3).**
 
 | | Predmet: odziv / preciznost | Oglasi: odziv / preciznost |
@@ -463,10 +473,11 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 - Besplatni API-ji imaju dnevne kvote. `gemini-3.8-flash` je stao posle oko 10 upita, pa sam prešao na manji `gemini-3.5-flash-lite`, koji pravi više grešaka.
 - Deo razvoj ima samo 6 oglasa, pa je izbor varijante nesiguran.
 
-**Plan šta sledeće uraditi.**
+**Sledeće.**
 1. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
-2. Uraditi test na Ivaninom datasetu.
+2. Test na Ivanin dataset.
 3. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
+
 
 
 
