@@ -382,6 +382,79 @@ Kolone u tabeli:
 **Odluka.** Fokusiram se na jedan predmet, SOA, jer za njega imam materijale i test skup. Ivanin test skup koristim tek na kraju, jednom, kada moj sistem bude gotov, da bi to bio pravi test na neviđenim podacima.
 **Sledeće:** bolje izvlačenje veština (dopunski rečnik tehnologija kojih nema u ESCO-u, prag za usputna pominjanja u materijalima) i izbor višejezičkog embedding modela.
 
+### Nedelja 08.–15.12.2026: LLM izvlačenje, analiza grešaka i izbor ESCO pojma
+
+**Šta sam uradio.**
+- **Uključio sam LLM izvlačenje veština.** Model je `gpt-oss-120b` preko besplatnog Groq API-ja, sa temperaturom 0. Za svaku veštinu LLM vraća i citat, a program proverava da citat zaista postoji u tekstu. Svi odgovori se čuvaju na disku (`.llm_kes/`), pa ponovno pokretanje daje iste rezultate i ne troši kvotu.
+- **Zamenio sam TF-IDF višejezičkim embedding modelom** (`paraphrase-multilingual-mpnet-base-v2`). TF-IDF ne zna da su „baze podataka“ i „databases“ isto.
+- **Podesio sam prag za ESCO** (`prag_esco`) samo na delu razvoj (6 oglasa). Najbolji F1 je na pragu 0,75 (program `podesi_prag.py`).
+- **Ponovio sam eksperiment V0–V3 × Put A/B** sa LLM izvlačenjem.
+- **Napravio sam analizu grešaka** (`analiza_gresaka.py`). Za svaku veštinu iz zlatnog skupa program kaže gde se izgubila: nije izvučena, izvučena je bez ESCO pojma ili je dobila pogrešan ESCO pojam.
+- **Probao sam da LLM bira ESCO pojam** između 5 kandidata koje nađe embedding (ideja iz rada Pelucchi i sar.), u dve varijante: samo pojam istog značenja i pojam istog značenja ili najbliži širi.
+
+**Kako je dobijeno.** Sve je mereno na 14 test oglasa zlatnog skupa SOA, isto kao u 3.2 i 3.3. Varijantu biram samo po F1 na delu razvoj, a test deo samo merim.
+
+**Rezultat 1: LLM izvlačenje (test deo, nivo V3).**
+
+| | Predmet: odziv / preciznost | Oglasi: odziv / preciznost |
+|---|---|---|
+| Rečnik (prošla nedelja) | 62% / 14% | 30% / 41% |
+| LLM, prag 0,75 | 64% / 21% | 30% / 49% |
+
+LLM je tačniji (preciznost iz oglasa 41% → 49%), ali ne nalazi više veština. To me je iznenadilo, pa sam napravio analizu grešaka.
+
+**Rezultat 2: analiza grešaka (184 veštine iz test oglasa).**
+
+| Gde se veština izgubila | Broj | Udeo |
+|---|---|---|
+| pronađena, sa tačnim ESCO pojmom | 55 | 30% |
+| izvučena, ali bez ESCO pojma (sličnost ispod praga) | 82 | 45% |
+| izvučena, ali sa pogrešnim ESCO pojmom | 18 | 10% |
+| uopšte nije izvučena | 29 | 16% |
+
+Od 82 veštine bez ESCO pojma, njih 61 u zlatnom skupu ima vezu „šire“: u ESCO-u nema tačnog pojma, nego samo šireg (npr. *Spring Boot* → *Java*). Tačan pojam je među 5 kandidata embeddinga u 42 od 100 promašaja.
+
+**Ovim ispravljam zaključak iz prošle nedelje.** Najveći problem nije izvlačenje nego **prevođenje na ESCO**. LLM izvuče skoro sve, ali embedding ne nađe ESCO pojam ili nađe pogrešan.
+
+**Rezultat 3: ko bira ESCO pojam (test deo, nivo V3, Put A).** Izvlačenje je u sva tri reda isto (LLM). ESCO pojam u E1 i E2 bira `gemini-3.5-flash-lite` (besplatni Google API, 50 veština po upitu).
+
+| Varijanta | Ko bira ESCO pojam | Odziv | Preciznost | F1 | Prosečna pokrivenost oglasa |
+|---|---|---|---|---|---|
+| E0 | embedding, prag 0,75 | 30% | 49% | 0,37 | 9% |
+| E1 | LLM, samo isto značenje | 52% | 31% | 0,39 | 36% |
+| E2 | LLM, isto ili širi pojam | 51% | 29% | 0,37 | 44% |
+
+Na delu razvoj najbolji F1 ima E0, pa po unapred dogovorenom pravilu E0 ostaje glavno podešavanje. LLM izbor nađe mnogo više veština, ali dodaje i mnogo pogrešnih. Neke greške su besmislene (*Playwright*, alat za testiranje → *work with playwrights*; *GCP* → *green computing*). Neke „greške“ su verovatno tačne, ali ih nema u zlatnom skupu (*proaktivnost* → *think proactively*).
+
+**Rezultat 4: uparivanje sa predmetom (nivo V3).** Zlatni skup ima 55 veština iz oglasa koje SOA bar delimično pokriva (`pokriveno`, `djelimicno` ili `preduslov`).
+
+| | Tačno pokriveno | Lažno pokriveno | Propušteno | Nađeno od 55 | Kad kaže „pokriveno“, tačno je |
+|---|---|---|---|---|---|
+| Put A (E0) | 4 | 9 | 51 | 7% | 31% |
+| Put B (bez ESCO-a) | 10 | 20 | 45 | 18% | 33% |
+| Put A + LLM izbor (E1) | 20 | 30 | 35 | 36% | 40% |
+| Put A + LLM izbor, širi pojam (E2) | 24 | 36 | 31 | 44% | 40% |
+
+Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), isto kao sa rečnikom.
+
+**Šta sam naučio.**
+- Usko grlo je ESCO mapiranje, a ne izvlačenje.
+- Za izvlačenje je najbolji osnovni Put A (E0), a za uparivanje sa predmetom, što je glavni cilj projekta, bolji su Put B i Put A sa LLM izborom. Varijantu sam birao po izvlačenju, a to nije isto što i najbolje uparivanje. Brojevi su mali (55 veština), pa razliku od nekoliko redova ne treba tumačiti, ali razlika 4 → 20–24 je velika.
+- **Procena pokrivenosti zavisi od metode:** isti oglasi i isti predmet daju prosečnu pokrivenost od 9% do 44%. Zato u rezultatima uvek moram da navedem kojom metodom su dobijeni.
+- Materijali (V3) ostaju jedini izvor posle kog predmet počinje da se poklapa sa oglasima.
+
+**Ograničenja.**
+- Nacrt zlatnog skupa napravio je LLM (Claude). Zato sam za sistem koristio druge modele (`gpt-oss-120b`, Gemini), ali prednost LLM sistema na ovom skupu i dalje nije isključena.
+- Besplatni API-ji imaju dnevne kvote. `gemini-3.8-flash` je stao posle oko 10 upita, pa sam prešao na manji `gemini-3.5-flash-lite`, koji pravi više grešaka.
+- Deo razvoj ima samo 6 oglasa, pa je izbor varijante nesiguran.
+
+**Sledeće.**
+1. Unaprediti aplikaciju: pretraga po veštini, unos novog oglasa i tab sa rezultatima merenja.
+2. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
+3. Sa Ivanom nezavisno označiti 3–5 istih oglasa i izračunati saglasnost.
+4. Odlučiti koju varijantu uzimam kao glavnu: po izvlačenju (E0) ili po uparivanju (Put B ili E1/E2). Odluku donosim na delu razvoj, pre gledanja testa.
+
+
 <!--
 Šablon za nove unose:
 
