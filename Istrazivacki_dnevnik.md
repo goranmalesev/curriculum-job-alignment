@@ -392,7 +392,7 @@ Kolone u tabeli:
 - **Napravio sam analizu grešaka** (`analiza_gresaka.py`). Za svaku veštinu iz zlatnog skupa program kaže gde se izgubila: nije izvučena, izvučena je bez ESCO pojma ili je dobila pogrešan ESCO pojam.
 - **Probao sam da LLM bira ESCO pojam** između 5 kandidata koje nađe embedding (ideja iz rada Pelucchi i sar.), u dve varijante: samo pojam istog značenja i pojam istog značenja ili najbliži širi.
 
-**Kako je dobijeno.** Sve je mereno na 14 test oglasa zlatnog skupa SOA, isto kao u 3.2 i 3.3. Varijantu biram samo po F1 na delu razvoj, a test deo samo merim.
+**Kako je dobijeno.** Sve je mereno na zlatnom skupu SOA, isto kao u 3.2 i 3.3: varijantu biram samo po delu razvoj (6 oglasa), a na delu test (14 oglasa) samo merim. Rezultati 1–4 su sa test dela.
 
 **Rezultat 1: LLM izvlačenje (test deo, nivo V3).**
 
@@ -424,7 +424,7 @@ Od 82 veštine bez ESCO pojma, njih 61 u zlatnom skupu ima vezu „šire“: u E
 | E1 | LLM, samo isto značenje | 52% | 31% | 0,39 | 36% |
 | E2 | LLM, isto ili širi pojam | 51% | 29% | 0,37 | 44% |
 
-Na delu razvoj najbolji F1 ima E0, pa po unapred dogovorenom pravilu E0 ostaje glavno podešavanje. LLM izbor nađe mnogo više veština, ali dodaje i mnogo pogrešnih. Neke greške su besmislene (*Playwright*, alat za testiranje → *work with playwrights*; *GCP* → *green computing*). Neke „greške“ su verovatno tačne, ali ih nema u zlatnom skupu (*proaktivnost* → *think proactively*).
+Po F1 izvlačenja na delu razvoj najbolji je E0. LLM izbor nađe mnogo više veština, ali dodaje i mnogo pogrešnih. Neke greške su besmislene (*Playwright*, alat za testiranje → *work with playwrights*; *GCP* → *green computing*). Neke „greške“ su verovatno tačne, ali ih nema u zlatnom skupu (*proaktivnost* → *think proactively*).
 
 **Rezultat 4: uparivanje sa predmetom (nivo V3).** Zlatni skup ima 55 veština iz oglasa koje SOA bar delimično pokriva (`pokriveno`, `djelimicno` ili `preduslov`).
 
@@ -463,11 +463,10 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 - Besplatni API-ji imaju dnevne kvote. `gemini-3.8-flash` je stao posle oko 10 upita, pa sam prešao na manji `gemini-3.5-flash-lite`, koji pravi više grešaka.
 - Deo razvoj ima samo 6 oglasa, pa je izbor varijante nesiguran.
 
-**Sledeće.**
-1. Unaprediti aplikaciju: pretraga po veštini, unos novog oglasa i tab sa rezultatima merenja.
-2. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
-3. Sa Ivanom nezavisno označiti 3–5 istih oglasa i izračunati saglasnost.
-4. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
+**Plan šta sledeće uraditi.**
+1. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
+2. Uraditi test na Ivaninom datasetu.
+3. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
 
 
 
