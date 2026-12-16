@@ -3,7 +3,7 @@
 **Projekat 11 — Procena relevantnosti kurikuluma analizom oglasa za posao**
 (*Curriculum Relevance Assessment by Analyzing Job Ads*)
 
-Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 07.12.2026.
+Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 16.12.2026.
 
 ---
 
@@ -17,16 +17,20 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 07.12.2026.
 |---|---|---|
 | Pregled literature | urađeno (12 izvora, 5 detaljno) | `Projekat11.docx` |
 | Program (pipeline) od tekstova do rezultata | radi na pravim podacima | `engine/`, `pokreni.py` |
-| Pravi podaci: 5 predmeta RA, 35 oglasa, ESCO | prikupljeno | `data/` (nije javno) |
+| Pravi podaci: 5 predmeta RA (svi sa nastavnim materijalima), 35 oglasa, ESCO | prikupljeno | `data/` (nije javno) |
+| Izvlačenje veština | rečnik (osnovna linija) i LLM (`gpt-oss-120b`, Groq) | `engine/ekstrakcija.py`, `engine/llm.py` |
+| Prevođenje na ESCO | višejezički embedding + izbor ESCO pojma (prag ili LLM) | `engine/esco.py` |
 | Ručno označen test skup za predmet SOA (20 oglasa) | urađeno, razmenjen sa koleginicom Ivanom | `zlatni_skup_SOA/` |
-| Merenje tačnosti i eksperiment V0–V3 | urađeno za SOA | `istrazivanje/`, `rezultati_objavljeni/` |
-| Aplikacija u pregledaču (3 taba) | radi | `aplikacija.py` |
+| Merenje tačnosti, eksperiment V0–V3, analiza grešaka | urađeno za SOA | `istrazivanje/`, `rezultati_objavljeni/` |
+| Aplikacija u pregledaču | radi | `aplikacija.py` |
+| Tekst rada (~10 strana) | nije počet | — |
 
 **Glavni nalazi do sada:**
 
-1. Na svih 35 oglasa smer u proseku pokriva **46%** veština koje oglas traži; najtraženije veštine koje nijedan predmet ne uči su TypeScript, JavaScript, C# i PHP.
-2. Za predmet SOA, samo iz nastavnog lista sistem **ne vidi nijedno** poklapanje sa oglasima; tek sa **nastavnim materijalima** predmet počinje da se poklapa (8 tačno prepoznatih pokrivenih veština). Materijali su, za sada, izvor koji najviše pomaže.
-3. Najveća slabost je izvlačenje veština: metoda rečnik propušta većinu veština iz oglasa (129 od 184 u test delu).
+1. **Nastavni materijali su izvor koji najviše pomaže.** Za SOA, iz nastavnog lista (V0–V2) sistem ne vidi nijedno poklapanje sa oglasima, ni sa rečnikom ni sa LLM-om; tek sa materijalima (V3) predmet počinje da se poklapa.
+2. **Usko grlo je prevođenje na ESCO, a ne izvlačenje.** LLM izvuče skoro sve veštine iz oglasa, ali 45% njih ne dobije ESCO pojam. Kada LLM bira ESCO pojam između 5 kandidata (varijanta E1), F1 uparivanja na test delu raste sa 0,12 na 0,38.
+3. **Procena pokrivenosti zavisi od metode.** Isti oglasi i isti predmet daju prosečnu pokrivenost od 9% do 44%, samo zbog načina prevođenja na ESCO. Zato uz svaki broj navodim metodu.
+4. Na svih 35 oglasa i 5 predmeta (rečnik) smer u proseku pokriva **51%** veština koje oglas traži; najtraženije veštine koje nijedan predmet ne uči su communication, TypeScript, troubleshoot i JavaScript.
 
 **Kako se čita ovaj dokument:** odeljak 2 objašnjava kako sistem radi i odakle dolazi svaki broj; odeljak 3 daje rezultate; odeljak 6 je dnevnik rada po nedeljama.
 
@@ -35,7 +39,7 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 07.12.2026.
 ## 1. Projekat ukratko
 
 1. Iz predmeta smera i iz oglasa za posao izvlačim **listu veština**.
-2. Obe liste prevodim na **iste standardne nazive** iz ESCO-a (evropski katalog veština), da bih mogao da ih uporedim.
+2. Obe liste prevodim na **iste standardne pojmove** iz ESCO-a (evropski katalog veština), da bih mogao da ih uporedim.
 3. Za svaki oglas računam **poklapanje u oba smera**: koliko traženih veština smer pokriva (oglas → smer) i koliko od onoga što smer uči oglas traži (smer → oglas).
 4. Iz toga dobijam **jaz** (šta se traži, a ne uči) i **kandidate za zastareo sadržaj** (šta se uči, a ne traži).
 5. Sve čuvam kao **dataset** (oglasi, predmeti, veštine, poklapanja), koji je i sam rezultat projekta.
@@ -44,20 +48,22 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 07.12.2026.
 
 **Šta je novo u odnosu na najbliži rad (Turaev i sar., 2026):** oni koriste samo ishode učenja i 30 oglasa. Ja merim koliko svaki dodatni izvor o predmetu menja rezultat, na ručno označenom skupu.
 
-
 ### 1.1 Kako projekat pokriva zadatak
 
-| Zahtev iz zadatka | Gde se rešava |
-|---|---|
-| Izdvojiti kompetencije iz kurikuluma i oglasa | 2.3 (izvlačenje veština) |
-| Uporediti ih | 2.4 i 2.5 (ESCO, poređenje) |
-| Šta kurikulum dobro pokriva | 2.5 (pokrivenost oglasa) |
-| Nedostaci | 2.6 (jaz) |
-| Zastareli sadržaji | 2.6 (uči se, a ne traži se) |
-| Obogatiti kratke tekstove dodatnim izvorima | 2.2 (nivoi V0–V3) |
-| Koji izvori najviše doprinose | 2.7 i 3.3 (merenje, eksperiment V0–V3) |
-| Prototip za jedan domen | aplikacija (2.6), domen: FTN, smer Računarstvo i automatika |
-| Dataset kao rezultat (smernica profesora) | `rezultati/<naziv_pokretanja>/` (2.6) |
+| Zahtev iz zadatka | Gde se rešava | Stanje |
+|---|---|---|
+| Izdvojiti kompetencije iz kurikuluma i oglasa | 2.3 (izvlačenje veština) | urađeno |
+| Uporediti ih | 2.4 i 2.5 (ESCO, poređenje) | urađeno |
+| Šta kurikulum dobro pokriva | 2.5 (pokrivenost oglasa) | urađeno |
+| Nedostaci | 2.6 (jaz) | urađeno |
+| Zastareli sadržaji | 2.6 (uči se, a ne traži se) | urađeno |
+| Obogatiti tekst predmeta (programi, ishodi, materijali) | 2.2 (nivoi V0–V3) | urađeno |
+| Obogatiti oglase informacijama o firmama i industriji | 2.2 (`oglas_sa_opisom_firme`) | podržano u programu, **nije izmereno** |
+| Standardna taksonomija (ESCO) | 2.4 | urađeno |
+| Koji izvori najviše doprinose i kako ih kombinovati | 2.7, 3.3, 3.4 | urađeno za predmet; za oglas fali |
+| Prototip za jedan domen | aplikacija (2.6), domen: FTN, smer Računarstvo i automatika | urađeno |
+| Dataset kao rezultat (smernica profesora) | `rezultati/<naziv_pokretanja>/` (2.6) | urađeno |
+| Tekst od oko 10 strana | — | nije počet |
 
 ### 1.2 Šta preuzimam od drugih radova, a šta radim drugačije
 
@@ -66,33 +72,33 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 07.12.2026.
 | Program | Računarstvo, UAE University, 85 predmeta | FTN, Računarstvo i automatika, 5 predmeta |
 | Šta čitaju iz predmeta | samo ishode učenja | opis, ishode, sadržaj, materijale (poredim šta pomaže) |
 | Oglasi | 30, isečeni na rečenice-zahteve (483) | 35 sa HelloWorld.rs, ceo tekst oglasa |
-| Izvlačenje veština | dva LLM-a | trenutno rečnik (ESCO nazivi i sinonimi u tekstu); LLM sa citatom je pripremljen |
-| Standardizacija | ESCO, SBERT, prag 0,50 | ESCO: tačan naziv, inače embedding + prag 0,5; poredim i put bez ESCO-a |
+| Izvlačenje veština | dva LLM-a | LLM (`gpt-oss-120b`) sa citatom; rečnik ESCO naziva kao osnovna linija |
+| Standardizacija | ESCO, SBERT, prag 0,50 | ESCO: tačan naziv, inače višejezički embedding nađe 5 kandidata, a bira prag 0,75 ili LLM; poredim i put bez ESCO-a |
 | Provera | uzorak od 50 zapisa, Cohenov κ = 0,79 | ručno označen skup za SOA (20 oglasa), odziv i preciznost po ESCO URI-ju |
 | Rezultat | jaz po oblastima | jaz + lista poslova za studenta |
 
-- **Andonovikj i Boškoski (2024)** uparuju tekst sa ESCO veštinama samo embeddingom i kosinusnom sličnošću. Tu ideju koristim u **Putu B** (2.5).
-- **Pelucchi i sar. (2026)** uparuju u dva koraka: embedding nađe nekoliko kandidata, LLM izabere tačan. Isti postupak je pripremljen u koraku 2.4 (kada se uključi LLM).
+- **Andonovikj i Boškoski (2024)** uparuju tekst sa ESCO veštinama samo embeddingom i kosinusnom sličnošću. Tu ideju koristim u **Putu B** (2.5) i u varijanti E0 (2.4).
+- **Pelucchi i sar. (2026)** uparuju u dva koraka: embedding nađe nekoliko kandidata, LLM izabere tačan. Isti postupak koristim u varijantama E1 i E2 (2.4).
 
 ---
 
 ## 2. Kako sistem radi i odakle dolaze rezultati
 
-Ovaj odeljak opisuje sistem **onakav kakav danas radi**, sa pravim podacima i podešavanjima iz `config.yaml`. Svaki korak je jedan fajl u `engine/`.
+Ovaj odeljak opisuje sistem **onakav kakav danas radi**, sa pravim podacima i podešavanjima iz `config.yaml` i `config_soa.yaml`. Svaki korak je jedan fajl u `engine/`.
 
 ### 2.0 Ko šta radi
 
-Sve korake radi **moj program u Python-u, automatski**, kada pokrenem `python pokreni.py`. Za sada nigde ne radi veštačka inteligencija (LLM); sve su jednostavna pravila i računanje sličnosti.
+Sve korake radi **moj program u Python-u, automatski**, kada pokrenem `python pokreni.py`. LLM se koristi na dva mesta, i to samo ako je uključen u podešavanjima: za izvlačenje veština i za izbor ESCO pojma.
 
 | Korak | Ko to radi | Kako, jednom rečenicom |
 |---|---|---|
-| Izvlačenje veština iz teksta | `engine/ekstrakcija.py` | program u tekstu traži sve nazive i sinonime veština iz ESCO-a; svaki pronađen naziv je jedna veština |
-| Prevođenje na ESCO | `engine/esco.py` | pronađeni naziv se zameni ESCO pojmom kome pripada (njegovim URI-jem); ako naziv nije tačno iz ESCO-a, uzima se najsličniji pojam |
+| Izvlačenje veština iz teksta | `engine/ekstrakcija.py` | LLM vrati listu veština sa citatom, a program proveri da citat postoji u tekstu (ili, u metodi rečnik, program traži ESCO nazive u tekstu) |
+| Prevođenje na ESCO | `engine/esco.py` | tačan ESCO naziv ako postoji; inače embedding nađe 5 najsličnijih ESCO pojmova, a bira se po pragu ili ih bira LLM |
 | Poređenje oglasa sa smerom | `engine/poredjenje.py` | za svaku veštinu iz oglasa proverava da li isti ESCO pojam postoji u nekom predmetu, pa broji |
 | Rezultati i dataset | `engine/dataset.py` | sve tabele snima u `rezultati/<naziv_pokretanja>/` |
 | Merenje tačnosti | `istrazivanje/evaluacija_zlatni.py` | rezultat programa poredi sa ručno označenim tačnim odgovorima |
 
-**Da li je sve povezano preko ESCO-a?** Da (Put A, koji se podrazumevano koristi). I predmet i oglas idu kroz ESCO, a poređenje se radi tek između ESCO pojmova:
+**Da li je sve povezano preko ESCO-a?** Da (Put A, koji se podrazumevano koristi). I predmet i oglas idu kroz ESCO, a poređenje se radi tek između ESCO pojmova. Program ne pravi nove URI-je: svaka veština dobija URI postojećeg ESCO pojma.
 
 ```
 Oglas   → izvučene veštine → ESCO pojmovi ─┐
@@ -113,18 +119,17 @@ flowchart TB
     end
 
     S1["1. Učitavanje<br/>tekst predmeta po nivou V0–V3"]
-    S2["2. Izvlačenje veština (rečnik)<br/>ESCO nazivi i sinonimi nađeni u tekstu + citat"]
-    S3["3. ESCO<br/>svaka veština dobija ESCO URI"]
+    S2["2. Izvlačenje veština<br/>LLM sa citatom (ili rečnik)"]
+    S3["3. ESCO<br/>tačan naziv ili 5 kandidata embeddinga<br/>→ bira prag (E0) ili LLM (E1)"]
     S4["4. Poređenje<br/>Put A: isti URI · Put B: sličnost ≥ 0,7"]
     S5["5. Rezultati<br/>rezultati/naziv_pokretanja/*.csv"]
 
-    A["Aplikacija<br/>(3 taba)"]
+    A["Aplikacija"]
     M["Merenje tačnosti<br/>zlatni skup SOA"]
 
     P --> S1
     O --> S1
     S1 --> S2 --> S3 --> S4 --> S5
-    E --> S2
     E --> S3
     S5 --> A
     S5 --> M
@@ -132,15 +137,17 @@ flowchart TB
 
 ### 2.2 Ulazni podaci: odakle su i šta sadrže
 
-**Predmeti** (`data/predmeti_ra.json`). Za svaki predmet: naziv, opis (cilj), ishodi, sadržaj i nastavni materijali.
+**Predmeti** (`data/predmeti_ra.json`). Za svaki predmet: naziv, opis (cilj), ishodi, sadržaj, literatura i nastavni materijali. Opis, ishodi i sadržaj su doslovno sa engleske stranice predmeta na ftn.uns.ac.rs. Materijali su samo predavanja i vežbe, bez ispita, skripti i tuđih projekata.
 
-| Predmet | Odakle tekst predmeta | Nastavni materijali |
+| Predmet | Godina, semestar | Nastavni materijali (znakova teksta) |
 |---|---|---|
-| Programming Languages and Data Structures (E214) | stranica predmeta na ftn.uns.ac.rs | nema |
-| Object Oriented Programming (E223A) | stranica predmeta | nema |
-| Operating Systems (E225) | stranica predmeta | nema |
-| Algebra (E213A) | stranica predmeta | 6 PDF-ova, pretvoreno u tekst (~90.000 znakova) |
-| Service Oriented Architectures (E2E40N) | stranica predmeta | predavanja i vežbe od koleginice Sare, pretvoreno u tekst (~313.000 znakova, bez ponavljanja i bez pitanja za test) |
+| System Modelling and Simulation (E232) | 2, zimski | ~524.000 |
+| Databases 1 (RI43A) | 3, zimski (izborni) | ~455.000 |
+| Service Oriented Architectures (E2E40N) | 4, letnji | ~313.000 |
+| Basics of Parallel Programming and Software Tools (E23A2N) | 3, letnji (proveriti) | ~146.000 (delimično) |
+| Algebra (E213A) | 1, zimski | ~90.000 |
+
+Predmeti bez materijala (E214, E223A, E225) zamenjeni su 13.12.2026 (dnevnik, nedelja 08.–15.12.).
 
 **Koliko teksta o predmetu sistem vidi** određuje podešavanje `nivo_predmeta` (to je osnova istraživačkog pitanja):
 
@@ -151,30 +158,45 @@ flowchart TB
 | V2 | + sadržaj |
 | V3 | + nastavni materijali |
 
-**Oglasi** (`data/oglasi.csv`). 35 aktivnih oglasa sa HelloWorld.rs, preuzeto 04.12.2026: ceo tekst oglasa, naziv, firma, link, rok prijave, opis firme. Lični podaci (imejlovi, telefoni) su uklonjeni. Po izboru se tekstu oglasa dodaje opis firme (`oglas_sa_opisom_firme`).
+**Oglasi** (`data/oglasi.csv`). 35 aktivnih oglasa sa HelloWorld.rs, preuzeto 04.12.2026: ceo tekst oglasa, naziv, firma, link, rok prijave, opis firme. Lični podaci (imejlovi, telefoni) su uklonjeni. Po izboru se tekstu oglasa dodaje opis firme (`oglas_sa_opisom_firme`); to još nije izmereno.
 
 **ESCO** (`data/esco/skills_en.csv`). Evropski katalog veština, verzija 1.2.1, engleski. Za svaku veštinu koristim: URI (jedinstvena adresa), zvanični naziv, sinonime i opis. Ukupno 13.960 veština i 99.623 naziva sa sinonimima. Srpska verzija ESCO-a ne postoji.
 
 ### 2.3 Korak 2: izvlačenje veština iz teksta (`engine/ekstrakcija.py`)
 
-Trenutno koristim **metodu rečnik**: program u tekstu traži sve ESCO nazive i sinonime.
+Postoje dve metode; bira se u `config` fajlu (`ekstrakcija: llm` ili `recnik`).
 
+**LLM (glavna metoda).** Model `gpt-oss-120b` preko besplatnog Groq API-ja, temperatura 0.
+- Tekst se deli na delove do 6.000 znakova; za svaki deo LLM vraća listu veština i doslovni citat iz teksta.
+- Veština čiji citat ne postoji u tekstu se odbacuje, da LLM ne bi izmišljao.
+- Svi odgovori se čuvaju na disku (`.llm_kes/`), pa ponovno pokretanje daje iste rezultate i ne troši kvotu.
+- Namerno nije Claude, jer je nacrt zlatnog skupa napravio Claude.
+
+**Rečnik (osnovna linija za poređenje).** Program u tekstu traži sve ESCO nazive i sinonime.
 - Tekst se pretvori u mala slova i latinicu, pa se prolazi jednom.
 - Pogodak se računa samo na granici reči; duži naziv ima prednost („SQL Server“ pobeđuje „SQL“).
-- Nazivi kraći od 4 znaka se ne traže (da „it“ ili „pr“ ne postanu veštine), osim spiska pravih tehnologija (`c#`, `sql`, `git`, `php`…).
-- Preskače se kratka lista običnih reči koje u ESCO-u znače nešto drugo („lead“, „plan“, „call“…). Na listu sme samo reč viđena kao greška van test dela zlatnog skupa (dnevnik, nedelja 30.11.–07.12.).
-- Za svaku nađenu veštinu čuva se **citat**: rečenica iz teksta u kojoj je nađena, da bi se moglo proveriti.
-
-Pripremljena je i druga metoda, **LLM** (vraća veštine sa citatom, a citat se proverava u tekstu), ali je za sada isključena jer zahteva plaćeni API.
+- Nazivi kraći od 4 znaka se ne traže, osim spiska pravih tehnologija (`c#`, `sql`, `git`, `php`…).
+- Preskače se kratka lista običnih reči koje u ESCO-u znače nešto drugo („lead“, „plan“, „call“…). Na listu sme samo reč viđena kao greška van test dela zlatnog skupa.
 
 ### 2.4 Korak 3: prevođenje na ESCO (`engine/esco.py`)
 
-Svaka izvučena veština dobija ESCO URI:
+Svaka izvučena veština dobija URI postojećeg ESCO pojma:
 
-1. Ako je veština napisana isto kao neki ESCO naziv ili sinonim, uzima se taj pojam. Kod metode rečnik to je skoro uvek slučaj, jer su veštine i nađene kao ESCO nazivi.
-2. Ako nije, embedding (trenutno TF-IDF) nađe 5 najsličnijih ESCO veština, i uzima se najbolja ako joj je sličnost bar 0,5. Kada se uključi LLM, on bira među tih 5.
+1. Ako je veština napisana isto kao neki ESCO naziv ili sinonim, uzima se taj pojam.
+2. Ako nije, višejezički embedding (`paraphrase-multilingual-mpnet-base-v2`) nađe 5 najsličnijih ESCO pojmova (kandidati), a onda bira jedna od varijanti:
 
-Važno za tumačenje grešaka: sinonim može da pripada pojmu neočekivanog naziva. Na primer, reč „design“ je u ESCO-u sinonim pojma *think creatively*, pa se u rezultatima pojavljuje *think creatively*.
+| Oznaka | Ko bira ESCO pojam među 5 kandidata |
+|---|---|
+| E0 | embedding: uzima najsličnijeg kandidata ako mu je sličnost bar 0,75, inače nijednog |
+| **E1 (glavna)** | LLM (`gemini-3.5-flash-lite`): bira kandidata **istog značenja**, ili nijednog |
+| E2 | isto kao E1, ali sme da izabere i **širi** pojam (npr. *Spring Boot* → *Java*) |
+| E4 / E5 | kombinacija: gde je embedding siguran (≥ 0,75) važi njegov izbor, ostalo bira LLM kao u E1 / E2 |
+
+- Embedding vektori svih 13.960 ESCO veština računaju se jednom i čuvaju na disku (`.embedding_kes/`).
+- Prag 0,75 je podešen samo na delu razvoj (`istrazivanje/podesi_prag.py`); stari prag 0,5 bio je podešen za TF-IDF.
+- Gemini dobija samo nazive veština i ESCO kandidate (50 veština po upitu), ne i nastavne materijale.
+
+Važno za tumačenje grešaka: sinonim može da pripada pojmu neočekivanog naziva. Na primer, reč „design“ je u ESCO-u sinonim pojma *think creatively*.
 
 ### 2.5 Korak 4: poređenje oglasa sa smerom (`engine/poredjenje.py`)
 
@@ -184,7 +206,7 @@ Veštine svih predmeta se spoje u jednu listu (to je „smer“), pa se za svaku
 |---|---|---|
 | Kada je veština pokrivena | neki predmet ima **isti ESCO URI** | neki predmet ima veštinu čiji je naziv dovoljno **sličan** (sličnost ≥ 0,7) |
 | Prednost | jasno i proverljivo | hvata i ono čega nema u ESCO-u |
-| Mana | promaši ako je veština pogrešno mapirana | prag mora da se podesi |
+| Mana | promaši ako je veština pogrešno mapirana | prag mora da se podesi (0,7 je još iz vremena TF-IDF-a) |
 
 Za svaki oglas se računaju dve mere:
 
@@ -193,7 +215,7 @@ Za svaki oglas se računaju dve mere:
 | **oglas → smer** | Koliko smer pokriva ovaj oglas? | pokrivene veštine oglasa / sve veštine oglasa |
 | **smer → oglas** | Koliko od onoga što smer uči ovaj oglas traži? | veštine smera koje oglas traži / sve veštine smera |
 
-**Primer sa pravim podacima: oglas O012 „Node.js Developer“ (WorkaNova).**
+**Primer: oglas O012 „Node.js Developer“ (WorkaNova)**, iz prvog pokretanja (`helloworld35`, metoda rečnik, stari spisak predmeta).
 
 | Veština nađena u oglasu | ESCO pojam | Pokrivena? | Kojim predmetom |
 |---|---|---|---|
@@ -203,7 +225,7 @@ Za svaki oglas se računaju dve mere:
 | typescript | TypeScript | ne | — |
 | communication | communication | ne | — |
 
-Oglas → smer = 3/5 = **60%**; smer → oglas = 4,6% (smer uči mnogo više nego što ovaj oglas traži). Primer pokazuje i slabost: oglas traži i Node.js, REST API i transakcije, ali ih rečnik ne nalazi.
+Oglas → smer = 3/5 = **60%**; smer → oglas = 4,6% (smer uči mnogo više nego što ovaj oglas traži). Primer pokazuje i slabost rečnika: oglas traži i Node.js, REST API i transakcije, ali ih rečnik ne nalazi.
 
 ### 2.6 Korak 5: rezultati, dataset i aplikacija
 
@@ -219,7 +241,7 @@ Svako pokretanje (`python pokreni.py`) snima rezultate u `rezultati/<naziv_pokre
 | `zastareo.csv` | veštine koje predmeti uče, a nijedan oglas ne traži (kandidati, ne dokaz) |
 | `config.yaml` | tačna podešavanja kojima su rezultati dobijeni |
 
-**Aplikacija** (`streamlit run aplikacija.py`) samo čita ove fajlove i prikazuje ih; ništa ne računa iznova:
+**Aplikacija** (`streamlit run aplikacija.py`) samo čita ove fajlove i prikazuje ih; ništa ne računa iznova. Pokretanje se bira u meniju levo.
 
 | Tab | Šta prikazuje | Iz kog fajla |
 |---|---|---|
@@ -233,90 +255,103 @@ Da bih znao koliko sistem greši, poredim ga sa **ručno označenim (zlatnim) sk
 
 - Oglasi su izabrani nasumično, srazmerno po vrsti posla (seme 0). Podela: 6 oglasa **razvoj** (smem da podešavam sistem), 14 oglasa **test** (samo merim).
 - Poređenje ide po ESCO URI-ju. Odnos predmeta prema veštini ima 4 vrednosti (`pokriveno`, `djelimicno`, `preduslov`, `nije_pokriveno`), u formatu koji smo dogovorili Ivana i ja.
-- Mere: **odziv** (koliko tačnih veština je sistem našao) i **preciznost** (koliko je od nađenog tačno), plus tabela pokrivenosti: tačno pokriveno, lažno pokriveno, propušteno.
-- `evaluacija_zlatni.py` meri jedno pokretanje; `eksperimenti_zlatni.py` pokreće sistem 8 puta (V0–V3 × Put A/B) i pravi tabelu u `rezultati_objavljeni/`.
-- Nacrt skupa je napravio LLM, a ja sam ga pregledao. Ivanin skup (predmet ESI128) koristim na kraju, jednom, kao neviđeni test.
+- Mere: **odziv**, **preciznost**, **F1** (njihova sredina), plus tabela uparivanja: tačno pokriveno, lažno pokriveno, propušteno.
+- Programi: `evaluacija_zlatni.py` meri jedno pokretanje; `eksperimenti_zlatni.py` pokreće sistem 8 puta (V0–V3 × Put A/B); `podesi_prag.py` bira prag na delu razvoj; `analiza_gresaka.py` za svaku zlatnu veštinu kaže gde se izgubila.
+- Nacrt skupa je napravio LLM (Claude), a ja sam ga pregledao. Ivanin skup (predmet ESI128, 20 oglasa sa Infostuda) koristim na kraju, jednom, kao neviđeni test; to je drugi predmet, pa proverava i da li sistem radi van SOA.
 
 ### 2.8 Odakle dolazi koji broj
 
 | Broj u dnevniku | Fajl | Kako je dobijen |
 |---|---|---|
-| 46% prosečna pokrivenost | `rezultati/helloworld35/poklapanja.csv` | prosek kolone `oglas_smer` |
-| 106 veština u jazu | `rezultati/helloworld35/jaz.csv` | broj redova |
-| TypeScript u 9 oglasa | `rezultati/helloworld35/jaz.csv` | kolona `broj_oglasa` |
-| SOA pokriva 29 traženih veština | `rezultati/helloworld35/vestine_oglasa.csv` | različiti ESCO pojmovi iz oglasa pokriveni predmetom SOA |
-| odziv i preciznost, V0–V3 | `rezultati_objavljeni/eksperimenti_zlatni_2026-12-06.csv` | `eksperimenti_zlatni.py` na test delu zlatnog skupa |
+| 51% prosečna pokrivenost (5 predmeta, rečnik) | `rezultati/helloworld35_5mat_mpnet/poklapanja.csv` | prosek kolone `oglas_smer` |
+| 93 veštine u jazu | `rezultati/helloworld35_5mat_mpnet/jaz.csv` | broj redova |
+| communication u 15 oglasa | `rezultati/helloworld35_5mat_mpnet/jaz.csv` | kolona `broj_oglasa` |
+| prag 0,75 | `rezultati/podesavanje_praga.csv` | `podesi_prag.py`, deo razvoj |
+| odziv i preciznost, V0–V3 (rečnik) | `rezultati_objavljeni/eksperimenti_zlatni_2026-12-06.csv` | `eksperimenti_zlatni.py`, test deo |
+| odziv i preciznost, V0–V3 (LLM) | `rezultati/eksperimenti_zlatni.csv` | `eksperimenti_zlatni.py`, test deo |
+| E0–E5, analiza grešaka | `analiza_gresaka.py` | iz sačuvanih odgovora, bez novih upita |
 
-### 2.9 Šta je pripremljeno, a još se ne koristi
+### 2.9 Šta je pripremljeno, a još se ne koristi ili nije izmereno
 
-| Deo | Zašto još nije uključen |
+| Deo | Stanje |
 |---|---|
-| LLM za izvlačenje veština i izbor ESCO pojma | zahteva plaćeni API |
-| Višejezički embedding model (bge-m3, multilingual-e5, mpnet) | treba ga izabrati testom na 30–50 parova; za sada TF-IDF |
+| Opis firme uz oglas (`oglas_sa_opisom_firme`) | radi u programu, nije izmereno |
+| LLM izvlačenje na svih 5 predmeta | mereno samo za SOA; za svih 5 treba oko 250 delova teksta (više dana besplatne kvote) |
+| Drugi višejezički embedding modeli (bge-m3, multilingual-e5) | nisu probani |
 | Krouler za oglase | oglasi su preuzeti jednokratno; krouler ima samo osnovu (robots.txt, pauza) |
 
 ---
 
 ## 3. Rezultati do sada
 
-### 3.1 Svi predmeti i svi oglasi (pokretanje `helloworld35`)
+### 3.1 Svi predmeti i svi oglasi (rečnik)
 
-Podešavanja: 5 predmeta, 35 oglasa, nivo V3, metoda rečnik, Put A, verzija koda od 06.12.2026.
+**Kako je dobijeno:** jednim pokretanjem `python pokreni.py`. Program je iz 5 predmeta i 35 oglasa izvukao veštine (metoda rečnik), preveo ih na ESCO i uporedio (Put A, nivo V3). Ovo **nije provera tačnosti**: pokazuje šta program kaže, ne da li je u pravu.
 
-**Kako je dobijeno:** jednim pokretanjem `python pokreni.py`. Program je iz svih 5 predmeta (sa materijalima) i svih 35 oglasa izvukao veštine, preveo ih na ESCO i uporedio. Brojevi u tabeli su prebrojani redovi i proseci iz fajlova u `rezultati/helloworld35/` (odeljak 2.8). Ovo **nije provera tačnosti**: pokazuje šta program kaže, ne da li je u pravu.
-
-| Mera | Vrednost |
-|---|---|
-| Veštine iz predmeta / iz oglasa | 79 / 360 |
-| Prosečna pokrivenost oglasa (oglas → smer) | 46% |
-| Veštine u jazu | 106 |
-| Kandidati za zastareo sadržaj | 33 |
-
-Najtraženije veštine koje nijedan predmet ne uči: TypeScript (9 oglasa), JavaScript (6), C# (4), PHP (4). Predmet SOA pokriva najviše traženih veština (29), jer jedini ima kompletne materijale.
-
-### 3.2 Merenje na zlatnom skupu SOA (test deo, 14 oglasa)
-
-**Kako je dobijeno:** za predmet SOA i 20 oglasa unapred su zapisani tačni odgovori (zlatni skup): koje veštine stvarno stoje u tekstu i da li ih SOA pokriva. Program je obradio iste tekstove, pa sam njegov odgovor uporedio sa tačnim, kao kad se test pregleda pomoću rešenja. Merim samo na 14 test oglasa, na kojima program nisam podešavao.
-
-- **Odziv:** od veština koje stvarno postoje, koliko ih je program našao. Primer: odziv 30% znači da je od 10 stvarnih veština u oglasu našao 3.
-- **Preciznost:** od onoga što je program našao, koliko je zaista tačno. Primer: preciznost 41% znači da je od 10 nađenih veština 4 tačno, a 6 pogrešno.
-
-| | Odziv | Preciznost |
+| Mera | `helloworld35` (06.12, 2 predmeta sa materijalima) | `helloworld35_5mat_mpnet` (13.12, svih 5 sa materijalima) |
 |---|---|---|
-| Izvlačenje iz predmeta SOA (V3) | 62% | 14% |
-| Izvlačenje iz oglasa | 30% | 41% |
+| Veštine iz predmeta / iz oglasa | 79 / 360 | 144 / 360 |
+| Prosečna pokrivenost oglasa (oglas → smer) | 46% | 51% |
+| Veštine u jazu | 106 | 93 |
+| Kandidati za zastareo sadržaj | 33 | 61 |
 
-### 3.3 Eksperiment V0–V3: koji izvor o predmetu pomaže
+Najtraženije veštine koje nijedan predmet ne uči: communication (15 oglasa), TypeScript (9), troubleshoot (7), JavaScript (6). Deo rasta 46% → 51% je šum: rečnik u srpskim materijalima nalazi reči koje se samo pominju (PHP, German, Russian), a ključne teme (paralelno programiranje, kompajleri) ne prepoznaje.
 
-**Kako je dobijeno:** isti program sam pokrenuo 8 puta (`python -m istrazivanje.eksperimenti_zlatni`) na istim 14 test oglasa. Menjao sam samo koliko teksta o predmetu SOA program vidi (V0 do V3) i način poređenja (Put A ili Put B), a svako pokretanje sam izmerio kao u 3.2.
+### 3.2 Merenje na zlatnom skupu SOA (test deo, 14 oglasa, nivo V3)
 
-Kolone u tabeli:
-- **Predmet: odziv / preciznost:** koliko dobro program izvlači veštine iz teksta predmeta.
-- **Tačno pokriveno:** zlatni skup kaže da SOA pokriva veštinu (potpuno, delimično ili kao preduslov), i program kaže isto.
-- **Lažno pokriveno:** zlatni skup kaže da SOA ne pokriva veštinu, a program kaže da pokriva.
-- **Propušteno:** SOA pokriva veštinu, a program kaže da ne pokriva ili veštinu uopšte nije našao u oglasu. Od 55 veština koje SOA pokriva, na V0–V2 program je propustio svih 55.
+**Kako je dobijeno:** za predmet SOA i 20 oglasa unapred su zapisani tačni odgovori (zlatni skup). Program je obradio iste tekstove, pa sam njegov odgovor uporedio sa tačnim, kao kad se test pregleda pomoću rešenja. Merim samo na 14 test oglasa, na kojima program nisam podešavao.
 
-| Nivo teksta o predmetu | Predmet: odziv / preciznost | Tačno pokriveno / lažno pokriveno / propušteno |
+- **Odziv:** od veština koje stvarno postoje, koliko ih je program našao. Odziv 30% znači da je od 10 stvarnih veština našao 3.
+- **Preciznost:** od onoga što je program našao, koliko je zaista tačno. Preciznost 41% znači da je od 10 nađenih veština 4 tačno.
+
+| Izvlačenje | Predmet: odziv / preciznost | Oglasi: odziv / preciznost |
 |---|---|---|
-| V0 (naziv + opis) | 23% / 50% | 0 / 0 / 55 |
-| V1 (+ ishodi) | 23% / 50% | 0 / 0 / 55 |
-| V2 (+ sadržaj) | 23% / 33% | 0 / 0 / 55 |
-| V3 (+ materijali) | 62% / 14% | Put A: 8 / 16 / 47 · Put B: 10 / 16 / 45 |
+| Rečnik | 62% / 14% | 30% / 41% |
+| LLM, ESCO preko praga 0,75 (E0) | 64% / 21% | 30% / 49% |
 
-**Tumačenje:** nastavni list SOA opisuje XML/SOAP, a materijali pokazuju Go, Docker i mikroservise, pa tek materijali daju poklapanje sa oglasima. Cena je preciznost: usputna pominjanja u materijalima (npr. Python u primeru koda) računaju se kao gradivo. Razlika Put A / Put B je premala da bi se tumačila na 14 oglasa.
+### 3.3 Eksperiment V0–V3: koji izvor o predmetu pomaže (test deo)
+
+**Kako je dobijeno:** isti program sam pokrenuo 8 puta (`python -m istrazivanje.eksperimenti_zlatni`), menjajući samo koliko teksta o predmetu SOA vidi (V0–V3) i način poređenja (Put A ili B). Kolone: **tačno pokriveno** (zlatni skup i program kažu da SOA pokriva veštinu), **lažno pokriveno** (program kaže da pokriva, a ne pokriva), **propušteno** (SOA pokriva, a program to ne kaže ili veštinu nije ni našao). Ukupno ima 55 veština koje SOA bar delimično pokriva.
+
+| Nivo | Rečnik: predmet odziv / preciznost | Rečnik: tačno / lažno / propušteno | LLM (E0): predmet odziv / preciznost | LLM (E0): tačno / lažno / propušteno |
+|---|---|---|---|---|
+| V0 (naziv + opis) | 23% / 50% | 0 / 0 / 55 | 0% / 0% | 0 / 0 / 55 |
+| V1 (+ ishodi) | 23% / 50% | 0 / 0 / 55 | 23% / 100% | 0 / 0 / 55 |
+| V2 (+ sadržaj) | 23% / 33% | 0 / 0 / 55 | 23% / 100% | 0 / 0 / 55 |
+| V3 (+ materijali) | 62% / 14% | A: 8 / 16 / 47 · B: 10 / 16 / 45 | 64% / 21% | A: 4 / 9 / 51 · B: 10 / 20 / 45 |
+
+**Tumačenje:** nastavni list SOA opisuje XML/SOAP, a materijali pokazuju Go, Docker i mikroservise, pa tek materijali daju poklapanje sa oglasima, sa obe metode izvlačenja. Cena je preciznost: usputna pominjanja u materijalima računaju se kao gradivo.
+
+### 3.4 Izbor ESCO pojma: glavni rezultat za uparivanje (nivo V3)
+
+Izvlačenje je u svim redovima isto (LLM); razlikuje se samo izbor ESCO pojma (2.4). Varijanta se bira po F1 uparivanja na delu razvoj, a na testu se samo meri.
+
+| Varijanta | Razvoj (6 oglasa): tačno / lažno / propušteno | Razvoj F1 | Test (14 oglasa): tačno / lažno / propušteno | Test F1 |
+|---|---|---|---|---|
+| E0 (Put A, embedding) | 3 / 5 / 19 | 0,20 | 4 / 9 / 51 | 0,12 |
+| Put B (bez ESCO-a) | 5 / 7 / 17 | 0,29 | 10 / 20 / 45 | 0,24 |
+| **E1 (LLM, isto značenje)** | 13 / 17 / 9 | **0,50** | 20 / 30 / 35 | **0,38** |
+| E2 (LLM, isto ili širi) | 14 / 21 / 8 | 0,49 | 24 / 36 / 31 | 0,42 |
+| E4 (kombinacija, kao E1) | 13 / 20 / 9 | 0,47 | 22 / 26 / 33 | 0,43 |
+| E5 (kombinacija, kao E2) | 14 / 23 / 8 | 0,47 | 26 / 33 / 29 | 0,46 |
+
+Izabrana je **E1**. Na testu je tri puta bolja od E0 (F1 0,38 prema 0,12). Razlike između E1, E2, E4 i E5 su nekoliko redova i ne treba ih tumačiti; detalji i ograde su u dnevniku, nedelja 08.–15.12.
 
 ---
 
 ## 4. Ograničenja i otvorena pitanja
 
-- **Izvlačenje veština:** rečnik nalazi samo ono što je napisano istim rečima kao u ESCO-u; tehnologije kojih nema u ESCO-u (Docker, Spring Boot, Go) ne vidi; pravi greške kod višeznačnih reči („design“ → *think creatively*, „invocation“ → *prayer*).
-- **Srpski tekst:** ESCO nema srpski, pa predmeti opisani samo na srpskom dobijaju malo veština (Operating Systems dobija 1).
-- **Zlatni skup:** nacrt je napravio LLM, predmet SOA nisam slušao; za predmet postoji samo 49 zlatnih redova na ~300.000 znakova materijala; 14 test oglasa je mali uzorak.
-- **Materijali** postoje samo za Algebru i SOA.
+- **Zlatni skup:** nacrt je napravio LLM (Claude), a predmet SOA nisam slušao. Zato sistem koristi druge modele (`gpt-oss-120b`, Gemini), ali prednost LLM sistema na ovom skupu nije isključena. Konačna provera je Ivanin skup, koji su označili ljudi.
+- **Mali uzorak:** deo razvoj ima 6 oglasa, test 14 oglasa i 55 redova uparivanja. Razlike od nekoliko redova nisu pouzdane.
+- **Postupak:** analizu grešaka i promenu kriterijuma (izvlačenje → uparivanje) uradio sam posle uvida u test rezultate (dnevnik, nedelja 08.–15.12.).
+- **Prevođenje na ESCO:** tehnologije kojih nema u ESCO-u (Docker, Spring Boot, Go) dobijaju samo širi pojam ili nijedan; višeznačne reči daju besmislene parove (*Playwright* → *work with playwrights*).
+- **Srpski tekst:** ESCO nema srpski. Rečnik na srpskim materijalima pravi šum; LLM i višejezički model to delimično rešavaju.
+- **Besplatni API-ji:** dnevne kvote (Groq, Gemini). Zbog njih je za izbor ESCO pojma korišćen manji model (`gemini-3.5-flash-lite`), koji pravi više grešaka.
+- **Pokrivenost zavisi od metode:** na istim podacima od 9% do 44%. Zaključci o relevantnosti kurikuluma moraju da navedu metodu.
 - **Oglasi:** 35 umesto ciljanih ~200; uslove korišćenja HelloWorld.rs treba zapisati; LinkedIn zabranjuje automatsko prikupljanje.
-- **Otvoreno:** da li SOA materijale smem da delim dalje (dobijeni su od koleginice).
+- **Materijali** su dobijeni od kolega; ne objavljuju se i ne šalju se servisima koji ih mogu koristiti za treniranje.
 
-**Rešeno:** ESCO nema srpsku verziju (28 jezika, hrvatski postoji) · Docker i Spring Boot ne postoje u ESCO v1.2.1 · predmeti: 5 predmeta RA · oglasi: HelloWorld.rs (35, 04.12.2026) · Ivanin skup: ESI128 i 20 oglasa sa Infostuda.
+**Rešeno:** ESCO nema srpsku verziju (28 jezika, hrvatski postoji) · Docker i Spring Boot ne postoje u ESCO v1.2.1 · predmeti: 5 predmeta RA, svi sa materijalima · oglasi: HelloWorld.rs (35, 04.12.2026) · Ivanin skup: ESI128 i 20 oglasa sa Infostuda.
 
 ---
 
@@ -324,11 +359,13 @@ Kolone u tabeli:
 
 | # | Šta radim | Status |
 |---|---|---|
-| 1 | Bolje izvlačenje bez LLM-a: dopunski rečnik tehnologija kojih nema u ESCO-u, prag pojavljivanja za materijale; podešavam samo na delu razvoj | sledeće |
-| 2 | Izbor višejezičkog embedding modela (30–50 parova, 3 modela) | nije počelo |
-| 3 | Ponoviti eksperiment V0–V3 posle boljeg izvlačenja | posle 1 i 2 |
-| 4 | Više oglasa (cilj ~200) i materijali za ostale predmete | delimično |
-| 5 | Merenje na Ivaninom skupu (ESI128), jednom, sa unapred izabranim podešavanjima | na kraju |
+| 1 | Izmeriti da li opis firme u oglasu pomaže (oglas bez i sa `opis_firme`), sa izabranom varijantom E1 | sledeće |
+| 2 | Intervali poverenja (bootstrap po oglasima) za tabele u 3.3 i 3.4, iz sačuvanih rezultata | sledeće |
+| 3 | Mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj; jači model za izbor ESCO pojma | posle 1 |
+| 4 | Podesiti prag za Put B (`prag_b`) na delu razvoj | posle 1 |
+| 5 | LLM izvlačenje na svih 5 predmeta i jedan zaključak za ceo kurikulum | kad dozvoli kvota |
+| 6 | Tekst rada (~10 strana): motivacija, srodna istraživanja, opis rešenja, rezultati | paralelno |
+| 7 | Merenje na Ivaninom skupu (ESI128), jednom, sa unapred izabranim podešavanjima | na kraju |
 
 ---
 
@@ -358,7 +395,7 @@ Kolone u tabeli:
 ### Nedelja 23.–29.11.2026: smernice i prva verzija programa
 
 - Smernice sa časa (23.11.): 2–3 predmeta sa nastavnim materijalima; generički program; mera poklapanja za svaki oglas, u oba smera; dataset kao rezultat; Ivanin dataset kao test skup; preispitati tehniku izvlačenja; sledeći korak je implementacija.
-- Napravio sam prvu verziju programa: ceo tok od tekstova do rezultata, sve podesivo u `config.yaml`, dve tehnike izvlačenja: rečnik (koristi se) i LLM (pripremljen, za sada isključen)
+- Napravio sam prvu verziju programa: ceo tok od tekstova do rezultata, sve podesivo u `config.yaml`, dve tehnike izvlačenja: rečnik (koristi se) i LLM (pripremljen, za sada isključen).
 - Preuzeo sam pravi ESCO (v1.2.1, 13.960 veština).
 - Prva zapažanja sa pravim ESCO-om: Docker i Spring Boot ne postoje u ESCO-u; rečnik pravi greške kod običnih reči („design“ → *think creatively*).
 - Konsultacije (25.11.): uzeti predmete RA, fokus na jedan predmet, materijali od koleginice Sare, oglasi sa HelloWorld.rs.
@@ -366,54 +403,48 @@ Kolone u tabeli:
 ### Nedelja 30.11.–07.12.2026: pravi podaci, test skup i prvo merenje
 
 **Šta sam uradio.**
-- **Pravi podaci:** 5 predmeta RA (Algebra i SOA sa materijalima) i 35 aktivnih oglasa sa HelloWorld.rs. Pokretanje na svim podacima je nazvano `helloworld35` (rezultati u odeljku 3.1).
+- **Pravi podaci:** 5 predmeta RA (Algebra i SOA sa materijalima) i 35 aktivnih oglasa sa HelloWorld.rs. Pokretanje na svim podacima je nazvano `helloworld35` (odeljak 3.1).
 - **Popravke metode rečnik:** program je bio spor (15 minuta), sada radi za oko 18 sekundi; izbacio sam kratke reči koje su postajale lažne veštine („it“, „pr“, „rt“).
 - **Pregledao sam Ivanin test skup** (predmet ESI128, 20 oglasa sa Infostuda) i preuzeo njen format.
 - **Napravio sam svoj test skup** za predmet SOA i 20 oglasa (nacrt je napravio LLM, ja sam ga pregledao), podelio ga na 6 oglasa za podešavanje (razvoj) i 14 za merenje (test) i poslao ga Ivani.
-- **Izmerio sam sistem** na test skupu i **pustio eksperiment V0–V3** (rezultati i objašnjenje u odeljcima 3.2 i 3.3).
-- **Preuredio sam dnevnik:** pregled na početku, opis sistema kakav danas radi (odeljak 2), rezultati na jednom mestu (odeljak 3), dnevnik po nedeljama.
+- **Izmerio sam sistem** na test skupu i **pustio eksperiment V0–V3** (odeljci 3.2 i 3.3).
+- **Preuredio sam dnevnik:** pregled na početku, opis sistema kakav danas radi, rezultati na jednom mestu, dnevnik po nedeljama.
 
 **Jedna ispravka u merenju.** U programu postoji kratka lista reči koje rečnik preskače, jer u ESCO-u znače nešto drugo. Tri reči na toj listi (absorb, crafting, purchase) izabrao sam gledajući baš test oglase. To je kao da pogledam rešenja pre testa, pa sam ih izbacio i uveo pravilo: na listu sme samo reč koju sam video van test oglasa. Rezultat se skoro nije promenio (preciznost 42% → 41%).
 
 **Šta sam naučio.**
 - Za SOA tek nastavni materijali daju poklapanje sa oglasima; sam nastavni list ne daje nijedno.
-- Najveći problem je izvlačenje veština iz oglasa: većinu veština rečnik ne nađe.
+- Rečnik ne nalazi većinu veština iz oglasa (129 od 184 u test delu).
 
-**Odluka.** Fokusiram se na jedan predmet, SOA, jer za njega imam materijale i test skup. Ivanin test skup koristim tek na kraju, jednom, kada moj sistem bude gotov, da bi to bio pravi test na neviđenim podacima.
-**Sledeće:** bolje izvlačenje veština (dopunski rečnik tehnologija kojih nema u ESCO-u, prag za usputna pominjanja u materijalima) i izbor višejezičkog embedding modela.
+**Odluka.** Fokusiram se na jedan predmet, SOA, jer za njega imam materijale i test skup. Ivanin test skup koristim tek na kraju, jednom, kada moj sistem bude gotov.
 
-### Nedelja 08.–15.12.2026: LLM izvlačenje, analiza grešaka i izbor ESCO pojma
+**Sledeće:** bolje izvlačenje veština i izbor višejezičkog embedding modela.
+
+### Nedelja 08.–15.12.2026: materijali za sve predmete, LLM izvlačenje, analiza grešaka i izbor ESCO pojma
 
 **Šta sam uradio.**
+- **Svih 5 predmeta sada ima nastavne materijale.** Predmete bez materijala (E214, E223A, E225) zamenio sam predmetima RA za koje imam predavanja i vežbe: System Modelling and Simulation (E232), Databases 1 (RI43A) i Basics of Parallel Programming and Software Tools (E23A2N); Algebra i SOA su ostali. Nastavni listovi su doslovno sa sajta FTN-a. Pregledao sam i materijale za SIMS, ISA, Mobilne aplikacije i Poslovnu informatiku, ali su nepotpuni.
+- **Zamenio sam TF-IDF višejezičkim embedding modelom** (`paraphrase-multilingual-mpnet-base-v2`). TF-IDF ne zna da su „baze podataka“ i „databases“ isto. Uz rečnik model ne menja rezultat (rečnik već nalazi tačne ESCO nazive), ali je potreban za LLM izvlačenje.
 - **Uključio sam LLM izvlačenje veština.** Model je `gpt-oss-120b` preko besplatnog Groq API-ja, sa temperaturom 0. Za svaku veštinu LLM vraća i citat, a program proverava da citat zaista postoji u tekstu. Svi odgovori se čuvaju na disku (`.llm_kes/`), pa ponovno pokretanje daje iste rezultate i ne troši kvotu.
-- **Zamenio sam TF-IDF višejezičkim embedding modelom** (`paraphrase-multilingual-mpnet-base-v2`). TF-IDF ne zna da su „baze podataka“ i „databases“ isto.
-- **Podesio sam prag za ESCO** (`prag_esco`) samo na delu razvoj (6 oglasa). Najbolji F1 je na pragu 0,75 (program `podesi_prag.py`).
+- **Podesio sam prag za ESCO** (`prag_esco`) samo na delu razvoj (6 oglasa). Najbolji F1 je na pragu 0,75 (program `podesi_prag.py`); stari prag 0,5 davao je mnogo lažnih parova (npr. *Microservices* → *microfinance*).
 - **Ponovio sam eksperiment V0–V3 × Put A/B** sa LLM izvlačenjem.
 - **Napravio sam analizu grešaka** (`analiza_gresaka.py`). Za svaku veštinu iz zlatnog skupa program kaže gde se izgubila: nije izvučena, izvučena je bez ESCO pojma ili je dobila pogrešan ESCO pojam.
 - **Probao sam da LLM bira ESCO pojam** između 5 kandidata koje nađe embedding (ideja iz rada Pelucchi i sar.), u dve varijante: samo pojam istog značenja i pojam istog značenja ili najbliži širi.
 
-**Kako je dobijeno.** Sve je mereno na zlatnom skupu SOA, isto kao u 3.2 i 3.3: varijantu biram samo po delu razvoj (6 oglasa), a na delu test (14 oglasa) samo merim. Rezultati 1–4 su sa test dela.
+**Rezultat 0: svi predmeti i svi oglasi (rečnik).** Sa materijalima za svih 5 predmeta prosečna pokrivenost oglasa je porasla sa 46% na 51%, a jaz se smanjio sa 106 na 93 veštine (odeljak 3.1). Ručna provera pokazuje da je deo rasta šum: rečnik u srpskim materijalima nalazi reči koje se samo pominju (PHP, German, Russian), a ključne teme (paralelno programiranje, kompajleri) ne prepoznaje.
 
-**Oznake varijanti.** U svim varijantama veštine iz teksta izvlači isti LLM (`gpt-oss-120b`). Razlikuju se samo po tome kako veština dobija ESCO pojam. Embedding prvo nađe 5 ESCO pojmova najsličnijih veštini (kandidati), a onda:
-
-| Oznaka | Ko bira ESCO pojam među 5 kandidata |
-|---|---|
-| E0 | embedding: uzima najsličnijeg kandidata ako mu je sličnost bar 0,75, inače nijednog |
-| E1 | LLM (`gemini-3.5-flash-lite`): bira kandidata **istog značenja**, ili nijednog |
-| E2 | isto kao E1, ali sme da izabere i **širi** pojam (npr. *Spring Boot* → *Java*) |
-| E4 / E5 | kombinacija: gde je embedding siguran (≥ 0,75) važi njegov izbor, ostalo bira LLM kao u E1 / E2 |
-| Put B | ESCO se ne koristi: veština iz oglasa se poredi direktno sa veštinama predmeta (sličnost naziva ≥ 0,7) |
+**Kako je dobijeno (rezultati 1–5).** Sve je mereno na zlatnom skupu SOA, isto kao u 3.2 i 3.3: varijantu biram samo po delu razvoj (6 oglasa), a na delu test (14 oglasa) samo merim. Rezultati 1–4 su sa test dela. Oznake varijanti E0–E5 objašnjene su u odeljku 2.4.
 
 **Rezultat 1: LLM izvlačenje (test deo, nivo V3).**
 
 | | Predmet: odziv / preciznost | Oglasi: odziv / preciznost |
 |---|---|---|
 | Rečnik (prošla nedelja) | 62% / 14% | 30% / 41% |
-| LLM, prag 0,75 | 64% / 21% | 30% / 49% |
+| LLM, prag 0,75 (E0) | 64% / 21% | 30% / 49% |
 
 LLM je tačniji (preciznost iz oglasa 41% → 49%), ali ne nalazi više veština. To me je iznenadilo, pa sam napravio analizu grešaka.
 
-**Rezultat 2: analiza grešaka (184 veštine iz test oglasa).**
+**Rezultat 2: analiza grešaka (184 veštine iz test oglasa, varijanta E0).**
 
 | Gde se veština izgubila | Broj | Udeo |
 |---|---|---|
@@ -426,7 +457,7 @@ Od 82 veštine bez ESCO pojma, njih 61 u zlatnom skupu ima vezu „šire“: u E
 
 **Ovim ispravljam zaključak iz prošle nedelje.** Najveći problem nije izvlačenje nego **prevođenje na ESCO**. LLM izvuče skoro sve, ali embedding ne nađe ESCO pojam ili nađe pogrešan.
 
-**Rezultat 3: ko bira ESCO pojam (test deo, nivo V3, Put A).** Izvlačenje je u sva tri reda isto (LLM). ESCO pojam u E1 i E2 bira `gemini-3.5-flash-lite` (besplatni Google API, 50 veština po upitu).
+**Rezultat 3: ko bira ESCO pojam, mereno na izvlačenju (test deo, nivo V3, Put A).** Izvlačenje je u sva tri reda isto (LLM). ESCO pojam u E1 i E2 bira `gemini-3.5-flash-lite` (besplatni Google API, 50 veština po upitu; šalju se samo nazivi veština i ESCO kandidati, ne materijali).
 
 | Varijanta | Ko bira ESCO pojam | Odziv | Preciznost | F1 | Prosečna pokrivenost oglasa |
 |---|---|---|---|---|---|
@@ -436,7 +467,7 @@ Od 82 veštine bez ESCO pojma, njih 61 u zlatnom skupu ima vezu „šire“: u E
 
 Po F1 izvlačenja na delu razvoj najbolji je E0. LLM izbor nađe mnogo više veština, ali dodaje i mnogo pogrešnih. Neke greške su besmislene (*Playwright*, alat za testiranje → *work with playwrights*; *GCP* → *green computing*). Neke „greške“ su verovatno tačne, ali ih nema u zlatnom skupu (*proaktivnost* → *think proactively*).
 
-**Rezultat 4: uparivanje sa predmetom (nivo V3).** Zlatni skup ima 55 veština iz oglasa koje SOA bar delimično pokriva (`pokriveno`, `djelimicno` ili `preduslov`).
+**Rezultat 4: uparivanje sa predmetom (test deo, nivo V3).** Zlatni skup ima 55 veština iz oglasa koje SOA bar delimično pokriva (`pokriveno`, `djelimicno` ili `preduslov`).
 
 | | Tačno pokriveno | Lažno pokriveno | Propušteno | Nađeno od 55 | Kad kaže „pokriveno“, tačno je |
 |---|---|---|---|---|---|
@@ -447,24 +478,22 @@ Po F1 izvlačenja na delu razvoj najbolji je E0. LLM izbor nađe mnogo više ve�
 
 Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), isto kao sa rečnikom.
 
-**Rezultat 5: izbor varijante po uparivanju i kombinacija embeddinga i LLM-a.** Pošto je cilj projekta uparivanje, a ne izvlačenje, uparivanje sam izmerio i na delu razvoj i izračunao F1 uparivanja. Probao sam i kombinaciju: kad je embedding siguran (sličnost ≥ 0,75), važi njegov izbor, a LLM bira samo ostale (E4, E5). Sve je izračunato iz sačuvanih odgovora, bez novih upita.
+**Rezultat 5: izbor varijante po uparivanju i kombinacija embeddinga i LLM-a.** Pošto je cilj projekta uparivanje, a ne izvlačenje, uparivanje sam izmerio i na delu razvoj i izračunao F1 uparivanja. Probao sam i kombinaciju: kad je embedding siguran (sličnost ≥ 0,75), važi njegov izbor, a LLM bira samo ostale (E4, E5). Sve je izračunato iz sačuvanih odgovora, bez novih upita. Tabela je u odeljku 3.4.
 
-| Varijanta | Razvoj (6 oglasa): tačno / lažno / propušteno | Razvoj F1 | Test (14 oglasa): tačno / lažno / propušteno | Test F1 |
-|---|---|---|---|---|
-| E0 (Put A, embedding) | 3 / 5 / 19 | 0,20 | 4 / 9 / 51 | 0,12 |
-| Put B (bez ESCO-a) | 5 / 7 / 17 | 0,29 | 10 / 20 / 45 | 0,24 |
-| **E1 (LLM, isto značenje)** | 13 / 17 / 9 | **0,50** | 20 / 30 / 35 | **0,38** |
-| E2 (LLM, isto ili širi) | 14 / 21 / 8 | 0,49 | 24 / 36 / 31 | 0,42 |
-| E4 (kombinacija, kao E1) | 13 / 20 / 9 | 0,47 | 22 / 26 / 33 | 0,43 |
-| E5 (kombinacija, kao E2) | 14 / 23 / 8 | 0,47 | 26 / 33 / 29 | 0,46 |
+- Po F1 uparivanja na delu razvoj najbolja je **E1** (0,50). Na testu ima F1 0,38, **tri puta više** od E0 (0,12) i bolje od Puta B (0,24).
+- Kombinacija (E4, E5) nije pomogla onako kako sam očekivao: na razvoju je malo slabija od E1. Kada je embedding siguran, LLM je uglavnom birao isto ili bolje, pa davanje prednosti embeddingu ne popravlja preciznost. Na testu su E4 i E5 nešto bolji, ali biram po razvoju, a razlike su u okviru nekoliko redova.
 
-- Po F1 uparivanja na delu razvoj najbolja je **E1**. Na testu ima F1 0,38, **tri puta više** od E0 (0,12) i bolje od Puta B (0,24).
-- Kombinacija (E4, E5) nije pomogla onako kako sam očekivao: na razvoju je malo slabija od E1. Kada je embedding siguran, LLM je uglavnom birao isto ili bolje, pa davanje prednosti embeddingu ne popravlja preciznost. Na testu su E4 i E5 nešto bolji, ali po pravilu biram po razvoju, a razlike su u okviru nekoliko redova.
-- **Važna napomena o postupku:** kriterijum (izvlačenje → uparivanje) promenio sam posle uvida u test rezultate. Sam izbor je napravljen na delu razvoj, ali to treba imati u vidu. Konačna provera biće Ivanin skup (ESI128), koji sistem nije video.
+**Odluka.** Glavna varijanta je od sada **E1**: LLM izvlači veštine (`gpt-oss-120b`), embedding nađe 5 ESCO kandidata, a LLM (`gemini-3.5-flash-lite`) bira kandidata istog značenja.
+
+**Važna napomena o postupku.** Dve stvari sam uradio posle uvida u test rezultate:
+1. analizu grešaka (Rezultat 2) radio sam na test delu, a iz nje je nastala ideja za E1 i E2;
+2. kriterijum izbora (izvlačenje → uparivanje) promenio sam posle uvida u test rezultate.
+
+Sam izbor varijante napravljen je na delu razvoj, ali to treba imati u vidu. Zato je konačna provera Ivanin skup (ESI128), koji sistem nije video i koji je za drugi predmet.
 
 **Šta sam naučio.**
 - Usko grlo je ESCO mapiranje, a ne izvlačenje.
-- Za izvlačenje je najbolji osnovni Put A (E0), a za uparivanje sa predmetom, što je glavni cilj projekta, bolji su Put B i Put A sa LLM izborom. Izbor po izvlačenju nije isto što i izbor po uparivanju, pa sam varijantu ponovo izabrao po uparivanju (Rezultat 5). Brojevi su mali (55 veština), pa razliku od nekoliko redova ne treba tumačiti, ali razlika 4 → 20–24 je velika.
+- Izbor po izvlačenju nije isto što i izbor po uparivanju: po izvlačenju je najbolji E0, a po uparivanju, što je glavni cilj projekta, E1. Brojevi su mali (55 veština), pa razliku od nekoliko redova ne treba tumačiti, ali razlika 4 → 20–24 tačno pokrivenih je velika.
 - **Procena pokrivenosti zavisi od metode:** isti oglasi i isti predmet daju prosečnu pokrivenost od 9% do 44%. Zato u rezultatima uvek moram da navedem kojom metodom su dobijeni.
 - Materijali (V3) ostaju jedini izvor posle kog predmet počinje da se poklapa sa oglasima.
 
@@ -474,12 +503,11 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 - Deo razvoj ima samo 6 oglasa, pa je izbor varijante nesiguran.
 
 **Sledeće.**
-1. Izmeriti delove zadatka koji fale: da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) i jedan zaključak za ceo kurikulum.
-2. Test na Ivanin dataset.
-3. Glavna varijanta je od sada **E1** (izbor po uparivanju na delu razvoj). Sledeća popravka: mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma umesto `gemini-3.5-flash-lite`.
-
-
-
+1. Izmeriti da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`), sa varijantom E1.
+2. Intervali poverenja (bootstrap po oglasima), da se vidi koje razlike između varijanti su stvarne.
+3. Mala tabela za tehnologije kojih nema u ESCO-u (npr. Spring Boot → Java), napravljena samo na delu razvoj, i jači model za izbor ESCO pojma.
+4. Početi tekst rada (pregled srodnih istraživanja).
+5. Na kraju: test na Ivaninom skupu.
 
 <!--
 Šablon za nove unose:
@@ -501,11 +529,14 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 | **Veština** | jedna konkretna stvar koju neko zna ili ume: „SQL“, „Java“, „rad u timu“ |
 | **Izvlačenje veština** | iz teksta dobijem listu veština, npr. iz „Iskustvo sa PostgreSQL-om“ dobijem `PostgreSQL` |
 | **ESCO** | evropski katalog veština; svaka veština ima jedan zvaničan naziv, sinonime i URI |
-| **URI** | jedinstvena adresa pojma, npr. jedne ESCO veštine |
+| **URI** | jedinstvena adresa pojma, npr. jedne ESCO veštine; program ih ne pravi, nego uzima postojeće |
 | **Rečnik (metoda)** | izvlačenje veština traženjem ESCO naziva i sinonima direktno u tekstu |
+| **LLM** | veliki jezički model; ovde gotov model preko API-ja (ne treniram ga), koji izvlači veštine i bira ESCO pojam |
 | **Embedding** | tekst pretvoren u niz brojeva; tekstovi sličnog značenja dobijaju slične nizove |
+| **Višejezički embedding** | embedding koji srpski i engleski tekst smešta u isti prostor, pa „baze podataka“ i „databases“ budu blizu |
 | **Kosinusna sličnost** | broj od 0 do 1 koji kaže koliko su dva embeddinga slična |
-| **LLM** | veliki jezički model (GPT, Claude); pripremljen za izvlačenje veština, za sada isključen |
+| **Prag** | najmanja sličnost da bi se ESCO kandidat prihvatio (0,75) |
+| **E0–E5** | varijante izbora ESCO pojma (odeljak 2.4) |
 | **V0–V3** | koliko teksta o predmetu sistem vidi: naziv i opis, + ishodi, + sadržaj, + materijali |
 | **Put A / Put B** | poređenje preko istog ESCO URI-ja / po sličnosti naziva, bez ESCO-a |
 | **Oglas → smer** | koliki deo veština iz oglasa smer pokriva (npr. 3 od 5 = 60%) |
@@ -515,6 +546,7 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 | **Zlatni skup** | ručno označeni tačni odgovori (kao rešenja testa) sa kojima poredim sistem |
 | **Razvoj / test** | deo zlatnog skupa na kom smem da podešavam sistem / deo na kom samo merim |
 | **Odziv / preciznost** | koliko tačnih veština je sistem našao / koliko je od nađenog tačno |
+| **F1** | jedan broj koji spaja odziv i preciznost; visok je samo kad su oba visoka |
 
 ---
 
@@ -523,16 +555,17 @@ Na nivoima V0–V2 sistem i dalje ne nalazi nijedno pokrivanje (0 / 0 / 55), ist
 ```
 curriculum-job-alignment/
 ├── README.md, Istrazivacki_dnevnik.md, PIPELINE.md, Projekat11.docx   dokumentacija
-├── config.yaml, config_soa.yaml   podešavanja (podaci, nivo V0–V3, put A/B, model, pragovi)
+├── config.yaml, config_soa.yaml   podešavanja (podaci, nivo V0–V3, put A/B, modeli, pragovi)
 ├── pokreni.py             pokretanje celog programa
-├── aplikacija.py          aplikacija u pregledaču (Streamlit, 3 taba)
-├── engine/                program, koraci 1–5 (učitavanje, izvlačenje, ESCO, poređenje, dataset)
-├── istrazivanje/          merenje tačnosti i eksperimenti
+├── aplikacija.py          aplikacija u pregledaču (Streamlit)
+├── engine/                program, koraci 1–5 (učitavanje, izvlačenje, LLM, embedding, ESCO, poređenje, dataset)
+├── istrazivanje/          merenje tačnosti, eksperimenti, podešavanje praga, analiza grešaka
 ├── zlatni_skup_SOA/       ručno označen skup za SOA (oznake; tekstovi materijala i oglasa NE)
 ├── rezultati_objavljeni/  tabele sa brojevima iz eksperimenata
 ├── primer_podaci/         mali izmišljeni primer za probu
 ├── data/                  NE ide na git: oglasi, predmeti, ESCO
-└── rezultati/             NE ide na git: rezultati pokretanja (dataset)
+├── rezultati/             NE ide na git: rezultati pokretanja (dataset)
+└── .llm_kes/, .embedding_kes/   NE idu na git: sačuvani odgovori LLM-a i ESCO vektori
 ```
 
 Koji fajl radi koji korak i kako se pokreće: `PIPELINE.md`.
