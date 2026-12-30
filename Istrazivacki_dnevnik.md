@@ -3,7 +3,7 @@
 **Projekat 11 — Procena relevantnosti kurikuluma analizom oglasa za posao**
 (*Curriculum Relevance Assessment by Analyzing Job Ads*)
 
-Autor: Goran Malešev (E2 162) · Mentor: Goran Savić 
+Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 23.12.2026.
 
 ---
 
@@ -17,16 +17,17 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić
 |---|---|---|
 | Pregled literature | urađeno (12 izvora, 5 detaljno) | `Projekat11.docx` |
 | Program (pipeline) od tekstova do rezultata | radi na pravim podacima | `engine/`, `pokreni.py` |
-| Pravi podaci: 5 predmeta RA (svi sa nastavnim materijalima), 35 oglasa, ESCO | prikupljeno | `data/` (nije javno) |
+| Pravi podaci: 15 predmeta RA (svi sa nastavnim materijalima), 35 oglasa, ESCO | prikupljeno | `data/` (nije javno) |
 | Izvlačenje veština | rečnik (osnovna linija) i LLM (`gpt-oss-120b`, Groq) | `engine/ekstrakcija.py`, `engine/llm.py` |
 | Prevođenje na ESCO | glavna varijanta E1: embedding predlaže 5 kandidata, LLM bira | `engine/esco.py` |
-| Predfilter opštih zahteva iz oglasa | urađeno | `engine/predfilter.py` |
+| Predfilter: u poređenje ulaze samo tvrde (stručne) kompetencije | urađeno (druga verzija, posle konsultacija 23.12.) | `engine/predfilter.py` |
 | Ručno označen test skup za predmet SOA (20 oglasa) | urađeno, razmenjen sa koleginicom Ivanom | `zlatni_skup_SOA/` |
 | Merenje tačnosti, eksperiment V0–V3, analiza grešaka | urađeno za SOA | `istrazivanje/`, `rezultati_objavljeni/` |
 | Merenje na Ivaninom skupu (ESI128) | urađeno, jednom, sa unapred izabranom E1 | `rezultati/sumarizacija.md` |
-| RDF graf i SPARQL upiti | urađeno | `semanticki_veb/graf.py` |
+| RDF graf sa ESCO hijerarhijom i 8 SPARQL upita | urađeno | `semanticki_veb/graf.py` |
 | Aplikacija u pregledaču | radi, sa prikazom za korisnika i za administratora | `aplikacija.py` |
-| E1 na svih 5 predmeta i 35 oglasa | u toku (181 od 298 delova teksta) | `config_ra5.yaml` |
+| Studija slučaja: E1 na celom kurikulumu (15 predmeta) i 35 oglasa | urađeno (30.12.) | `config_ra5.yaml`, `rezultati/ra15_E1_llm_isto/` |
+| Ručna provera: izlaz sistema prema mišljenju čoveka (10 oglasa) | urađeno | `istrazivanje/rucna_provera.py`, `rucna_provera/` |
 | Tekst rada (~10 strana) | plan napravljen, pisanje nije počelo | `SEMINARSKI_PLAN.md` |
 
 **Glavni nalazi do sada:**
@@ -36,7 +37,8 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić
 3. **Izbor E1 drži i na skupu koji sistem nije video.** Na Ivaninom skupu (drugi predmet, drugi izvor oglasa) E1 je takođe najbolja varijanta (F1 0,43).
 4. **Procena pokrivenosti zavisi od metode.** Isti oglasi i isti predmet daju prosečnu pokrivenost od 9% do 44%, samo zbog načina prevođenja na ESCO. Zato uz svaki broj navodim metodu.
 5. **ESCO pojmovi su ponekad preširoki.** Kada oglas i predmet padnu u isti široki pojam (npr. Git i go mod), sistem kaže „pokriveno“ iako se uče različite stvari. Zato uz F1 radim i kvalitativni pregled.
-6. Na svih 35 oglasa i 5 predmeta (rečnik) smer u proseku pokriva **51%** veština koje oglas traži; najtraženije veštine koje nijedan predmet ne uči su communication, TypeScript, troubleshoot i JavaScript. Isto pokretanje sa varijantom E1 je u toku.
+6. **Ceo kurikulum (15 predmeta, E1, samo tvrde kompetencije):** kurikulum pokriva **56%** od 922 stručna zahteva iz 35 oglasa. U grafu oglasi traže 250 različitih ESCO veština: kurikulum uči 188, a 62 fale; za 15 od tih 62 kurikulum uči srodnu veštinu ispod istog šireg ESCO pojma.
+7. **Ručna provera (10 oglasa):** kada sistem kaže da nešto fali, slažem se u **73%** slučajeva, ali sistem nalazi samo **40%** onoga što po meni fali (F1 0,51). Glavni razlog je preširok ESCO pojam, koji „fali“ pretvara u „pokriveno“ (npr. AWS → *cloud technologies*, Next.js → *JavaScript Framework*).
 
 **Kako se čita ovaj dokument:** odeljak 2 objašnjava kako sistem radi i odakle dolazi svaki broj; odeljak 3 daje rezultate; odeljak 6 je dnevnik rada po nedeljama.
 
@@ -71,20 +73,23 @@ Autor: Goran Malešev (E2 162) · Mentor: Goran Savić
 | Prototip za jedan domen | aplikacija (2.7), domen: FTN, smer Računarstvo i automatika | urađeno |
 | Dataset kao rezultat (smernica profesora) | `rezultati/<naziv_pokretanja>/` (2.7) | urađeno |
 | Predfilter oglasa, jedna mera F1, studija slučaja na dve baze (smernice profesora) | 2.5, 2.9, 3.4, 3.5 | urađeno |
-| Studija slučaja na svim predmetima smera (smernica profesora) | `config_ra5.yaml` | u toku |
+| Studija slučaja na celom kurikulumu (smernica profesora) | 3.8, `config_ra5.yaml` | urađeno (15 predmeta) |
+| Samo tvrde kompetencije u poređenju (konsultacije 23.12.) | 2.5, 3.6 | urađeno |
+| Više semantike: ESCO hijerarhija, kategorije, srodna pokrivenost (konsultacije 23.12.) | 2.8, 3.8 | urađeno |
+| Izlaz sistema da odgovara onome što bi rekao čovek (konsultacije 23.12.) | 2.9, 3.9 | urađeno (10 oglasa) |
 | Tekst od oko 10 strana, sa snimcima ekrana | `SEMINARSKI_PLAN.md` | plan napravljen |
 
 ### 1.2 Šta preuzimam od drugih radova, a šta radim drugačije
 
 | | Turaev i sar. (2026) | Moj projekat |
 |---|---|---|
-| Program | Računarstvo, UAE University, 85 predmeta | FTN, Računarstvo i automatika, 5 predmeta |
+| Program | Računarstvo, UAE University, 85 predmeta | FTN, Računarstvo i automatika, 15 predmeta |
 | Šta čitaju iz predmeta | samo ishode učenja | opis, ishode, sadržaj, materijale (poredim šta pomaže) |
-| Oglasi | 30, isečeni na rečenice-zahteve (483) | 35 sa HelloWorld.rs, ceo tekst oglasa; opšti zahtevi se izbacuju predfilterom |
+| Oglasi | 30, isečeni na rečenice-zahteve (483) | 35 sa HelloWorld.rs, ceo tekst oglasa; u poređenje ulaze samo tvrde kompetencije (predfilter) |
 | Izvlačenje veština | dva LLM-a | LLM (`gpt-oss-120b`) sa citatom; rečnik ESCO naziva kao osnovna linija |
 | Standardizacija | ESCO, SBERT, prag 0,50 | ESCO: tačan naziv, inače višejezički embedding predloži 5 kandidata, a LLM bira (E1); poredim i put bez ESCO-a |
-| Provera | uzorak od 50 zapisa, Cohenov κ = 0,79 | dva ručno označena skupa: moj (SOA, 20 oglasa) i Ivanin (ESI128, 20 oglasa); F1 uparivanja po ESCO URI-ju |
-| Rezultat | jaz po oblastima | jaz + lista poslova za studenta + RDF graf sa SPARQL upitima |
+| Provera | uzorak od 50 zapisa, Cohenov κ = 0,79 | dva ručno označena skupa: moj (SOA, 20 oglasa) i Ivanin (ESI128, 20 oglasa); F1 uparivanja po ESCO URI-ju; uz to ručna provera izlaza na 10 oglasa |
+| Rezultat | jaz po oblastima | jaz po ESCO kategorijama i srodna pokrivenost + lista poslova za studenta + RDF graf sa SPARQL upitima |
 
 - **Andonovikj i Boškoski (2024)** uparuju tekst sa ESCO veštinama samo embeddingom i kosinusnom sličnošću. Tu ideju koristim u **Putu B** (2.6) i u varijanti E0 (2.4).
 - **Pelucchi i sar. (2026)** uparuju u dva koraka: embedding nađe nekoliko kandidata, LLM izabere tačan. Isti postupak koristim u glavnoj varijanti E1 (2.4).
@@ -103,11 +108,12 @@ Sve korake radi **moj program u Python-u, automatski**, kada pokrenem `python po
 |---|---|---|
 | Izvlačenje veština iz teksta | `engine/ekstrakcija.py` | LLM vrati listu veština sa citatom, a program proveri da citat postoji u tekstu (ili, u metodi rečnik, program traži ESCO nazive u tekstu) |
 | Prevođenje na ESCO | `engine/esco.py` | tačan ESCO naziv ako postoji; inače embedding nađe 5 najsličnijih ESCO pojmova, a LLM bira pojam istog značenja ili nijedan |
-| Predfilter oglasa | `engine/predfilter.py` | LLM za svaku veštinu iz oglasa kaže da li je stručna ili opšta; opšte ne ulaze u poređenje |
+| Predfilter oglasa | `engine/predfilter.py` | LLM za svaku veštinu iz oglasa, zajedno sa njenim ESCO pojmom, kaže da li je tvrda kompetencija; ostale ne ulaze u poređenje, a pogrešan ESCO pojam se odbacuje |
 | Poređenje oglasa sa smerom | `engine/poredjenje.py` | za svaku veštinu iz oglasa proverava da li isti ESCO pojam postoji u nekom predmetu, pa broji |
 | Rezultati i dataset | `engine/dataset.py` | sve tabele snima u `rezultati/<naziv_pokretanja>/` |
-| RDF graf i SPARQL | `semanticki_veb/graf.py` | rezultat pretvara u RDF graf i nad njim pokreće SPARQL upite |
+| RDF graf i SPARQL | `semanticki_veb/graf.py` | rezultat pretvara u RDF graf, dodaje ESCO hijerarhiju i nad njim pokreće SPARQL upite |
 | Merenje tačnosti | `istrazivanje/evaluacija_zlatni.py` | rezultat programa poredi sa ručno označenim tačnim odgovorima |
+| Ručna provera | `istrazivanje/rucna_provera.py` | izlaz sistema za 10 oglasa poredi sa mojom ocenom šta kurikulumu fali |
 
 **Da li je sve povezano preko ESCO-a?** Da (Put A, koji se podrazumevano koristi). I predmet i oglas idu kroz ESCO, a poređenje se radi tek između ESCO pojmova. Program ne pravi nove URI-je: svaka veština dobija URI postojećeg ESCO pojma. Veština za koju LLM ne nađe ESCO pojam ostaje samo kao tekst.
 
@@ -124,7 +130,7 @@ Iz istog poređenja se računa u oba smera: **oglas → smer** (koliko od onoga 
 ```mermaid
 flowchart TB
     subgraph ULAZ["Ulazni podaci (data/, nije javno)"]
-        P["Predmeti RA (5)<br/>FTN stranice predmeta<br/>+ nastavni materijali (PDF → tekst)"]
+        P["Predmeti RA (15)<br/>FTN stranice predmeta<br/>+ nastavni materijali (PDF → tekst)"]
         O["Oglasi (35)<br/>HelloWorld.rs, 04.12.2026"]
         E["ESCO v1.2.1<br/>13.960 veština + sinonimi"]
     end
@@ -132,13 +138,13 @@ flowchart TB
     S1["1. Učitavanje<br/>tekst predmeta po nivou V0–V3"]
     S2["2. Izvlačenje veština<br/>LLM sa citatom (ili rečnik)"]
     S3["3. ESCO<br/>tačan naziv ili 5 kandidata embeddinga<br/>→ LLM bira (E1)"]
-    S3b["3b. Predfilter<br/>opšti zahtevi iz oglasa van poređenja"]
+    S3b["3b. Predfilter<br/>samo tvrde kompetencije iz oglasa"]
     S4["4. Poređenje<br/>Put A: isti URI · Put B: sličnost ≥ 0,7"]
     S5["5. Rezultati<br/>rezultati/naziv_pokretanja/*.csv"]
 
     A["Aplikacija"]
-    G["RDF graf + SPARQL"]
-    M["Merenje tačnosti<br/>zlatni skupovi SOA i ESI128"]
+    G["RDF graf + ESCO hijerarhija<br/>+ SPARQL"]
+    M["Merenje tačnosti<br/>zlatni skupovi SOA i ESI128<br/>+ ručna provera"]
 
     P --> S1
     O --> S1
@@ -155,13 +161,23 @@ flowchart TB
 
 | Predmet | Godina, semestar | Nastavni materijali (znakova teksta) |
 |---|---|---|
-| System Modelling and Simulation (E232) | 2, zimski | ~524.000 |
-| Databases 1 (RI43A) | 3, zimski (izborni) | ~455.000 |
-| Service Oriented Architectures (E2E40N) | 4, letnji | ~313.000 |
-| Basics of Parallel Programming and Software Tools (E23A2N) | 3, letnji (proveriti) | ~146.000 (delimično) |
 | Algebra (E213A) | 1, zimski | ~90.000 |
+| System Modelling and Simulation (E232) | 2, zimski | ~524.000 |
+| Object Oriented Programming (E223A) | 2, zimski | ~67.000 |
+| Operating Systems (E225) | 2, letnji | ~447.000 |
+| Databases 1 (RI43A) | 3, zimski (izborni) | ~455.000 |
+| Methods of Optimization (E237) | 3, zimski | ~323.000 |
+| The Fundamentals of Information Systems and Software Engineering (E235) | 3, zimski (izborni) | ~192.000 |
+| Basics of Parallel Programming and Software Tools (E23A2N) | 3, letnji | ~146.000 (delimično) |
+| Software Specification and Modeling (E242) | 3, letnji | ~48.000 |
+| Computational Intelligence Fundamentals (E236A) | 3, letnji (izborni) | ~64.000 |
+| Web Programming (E239A) | 3 (izborni) | ~227.000 |
+| Databases 2 (RI43B) | 4, zimski | ~203.000 |
+| Service Oriented Architectures (E2E40N) | 4, letnji | ~313.000 |
+| E-Business Systems Security (E2E41) | 4, letnji (izborni) | ~61.000 |
+| Mobile Apps (E2E41N) | 4, letnji (izborni) | ~92.000 |
 
-Predmeti bez materijala (E214, E223A, E225) zamenjeni su 13.12.2026 (dnevnik, nedelja 08.–15.12.).
+Do 23.12. studija slučaja je imala 5 predmeta (prvih pet u nedelji 08.–15.12.). Posle konsultacija 23.12. dodato je još 10 predmeta smera za koje postoje zvanični nastavni materijali (predavanja i vežbe). Osnove programiranja nisu ušle, jer za taj predmet nema dostupnih materijala. Spisak od 5 predmeta je sačuvan u `data/predmeti_ra_5predmeta.json`.
 
 **Koliko teksta o predmetu sistem vidi** određuje podešavanje `nivo_predmeta` (to je osnova istraživačkog pitanja):
 
@@ -215,14 +231,23 @@ Važno za tumačenje grešaka: sinonim može da pripada pojmu neočekivanog nazi
 
 ### 2.5 Korak 3b: predfilter oglasa (`engine/predfilter.py`)
 
-Oglasi pored stručnih veština traže i opšte stvari: motivaciju, timski duh, strani jezik, rad na daljinu. To nije kompetencija studijskog programa, pa takve zahteve izbacujem pre poređenja (smernica profesora).
+Oglasi pored stručnih veština traže i opšte stvari: motivaciju, timski duh, strani jezik, rad na daljinu. To nije kompetencija studijskog programa, pa takve zahteve izbacujem pre poređenja (smernica profesora, 15.12.). Na konsultacijama 23.12. granica je pooštrena: u poređenje ulaze **samo tvrde kompetencije**, tj. ono što se može naučiti na predmetu. Primer koji ne sme da se računa: „Blameless retrospectives“, kojoj je dodeljen ESCO pojam *accept own accountability*.
 
-- Posle ESCO koraka LLM dobija spisak različitih veština iz oglasa (50 po upitu) i za svaku kaže **S** (stručna: Python, Git, baze podataka, REST API, Docker, Scrum) ili **O** (opšta: motivacija, komunikativnost, timski duh, samostalnost, strani jezik, uslovi rada). Primeri u upitu su primeri sa konsultacija.
-- Kada LLM ne odgovori za neku veštinu, ona ostaje (računa se kao stručna).
-- Ako LLM nije uključen, rezervna pravila koriste ESCO oznaku *transversal* (prenosive veštine). Ta pravila prave greške (npr. *React* → *react to physical changes*), pa je glavni predfilter LLM.
-- **Izvlačenje se meri pre filtera, a uparivanje posle.** Opšti zahtevi ne ulaze ni u poređenje ni u graf, ali se čuvaju u `vestine_oglasa_sve.csv`, sa oznakom `opsta`.
-- Granične slučajeve (npr. sertifikati CKA/CKS, pair programming) nisam naknadno ispravljao, da sistem ne bude podešen prema rezultatu.
-- Uključuje se u podešavanjima: `predfilter_oglasa: true`.
+Posle ESCO koraka LLM (Gemini) dobija spisak različitih veština iz oglasa (50 po upitu), **svaku zajedno sa ESCO pojmom koji joj je dodeljen**, i za svaku daje jedan od tri odgovora:
+
+| Odgovor | Značenje | Šta program radi |
+|---|---|---|
+| **T** | tvrda kompetencija, ESCO pojam odgovara | veština ulazi u poređenje |
+| **P** | tvrda kompetencija, ali je ESCO pojam pogrešan (npr. React → *react to physical changes*, Playwright → *analyse theatre texts*) | veština ulazi u poređenje bez ESCO pojma, pa se poredi po nazivu |
+| **O** | meka veština, osobina, strani jezik, godine iskustva, uslovi rada | ne ulazi u poređenje ni u graf |
+
+- Odgovor P sam dodao jer je proba sa samo dva odgovora izbacivala prave tehnologije kojima je embedding dodelio pogrešan ESCO pojam.
+- Kada LLM ne odgovori za neku veštinu, ona ostaje (računa se kao tvrda).
+- Prva verzija (stručno/opšte, bez ESCO pojma u upitu) ostaje u programu kao `predfilter_definicija: opste`; njeni rezultati su sačuvani u `rezultati/predfilter_v1_opsti/`. Podrazumevana je `tvrde`.
+- Ako LLM nije uključen, rezervna pravila koriste ESCO oznaku *transversal* (prenosive veštine). Ta pravila prave greške, pa je glavni predfilter LLM.
+- **Izvlačenje se meri pre filtera, a uparivanje posle.** Izbačeni zahtevi se čuvaju u `vestine_oglasa_sve.csv`, sa oznakom `opsta`, a odbačen ESCO pojam sa oznakom `esco_odbacen`.
+- Granične slučajeve nisam naknadno ispravljao, da sistem ne bude podešen prema rezultatu. Definicija je promenjena po smernici sa konsultacija, a ne prema rezultatu merenja.
+- Uključuje se u podešavanjima: `predfilter_oglasa: true`, `predfilter_definicija: tvrde`.
 
 ### 2.6 Korak 4: poređenje oglasa sa smerom (`engine/poredjenje.py`)
 
@@ -275,7 +300,11 @@ Svako pokretanje (`python pokreni.py --config <fajl>`) snima rezultate u `rezult
 | Korisnik (student) | Pretraga, Predmeti, Nov oglas | samo glavnu varijantu E1: koliko oglasa traži neku veštinu i u kom predmetu se uči; koje veštine predmet razvija i kojim oglasima pomaže; nalepljen nov oglas i šta student već uči |
 | Administrator | sve korisničke, plus 1 Ulaz, 2 Izvlačenje, 3 ESCO, 4 Poređenje, 5 Za fakultet, Ocena sistema, Graf | svaki korak i svaku varijantu, listu opštih zahteva koje je predfilter izbacio, jaz i zastareo sadržaj, F1 svih varijanti na obe baze, RDF graf i SPARQL upite; može da izabere bilo koje pokretanje |
 
-Kada se završi pokretanje na 5 predmeta (`ra5_E1_llm_isto`), korisnički prikaz sam prelazi na sve predmete smera.
+Korisnički prikaz i podrazumevani izbor administratora pokazuju glavni rezultat na celom kurikulumu (`ra15_E1_llm_isto`). Meni pokretanja sadrži samo ono što je potrebno za prikaz (glavni rezultat, merenja na SOA i ESI128, poređenje sa Putem B); ostala pokretanja su iza prekidača „Prikaži sva pokretanja“.
+
+- Na kartici **5 · Za fakultet** je pregled „Kurikulum i tržište rada“: koliko traženih veština iz svake ESCO kategorije kurikulum uči, a koliko fali (grafikon), i lista srodne pokrivenosti.
+- Graf za jedan oglas prikazuje i veštine koje predmeti uče, a taj oglas ih ne traži (svetloplavo).
+- Kartica Predfilter prikazuje i veštine kojima je odbačen pogrešan ESCO pojam.
 
 ### 2.8 RDF graf i SPARQL (`semanticki_veb/graf.py`)
 
@@ -284,13 +313,23 @@ Rezultat pokretanja se pretvara u RDF graf (biblioteka rdflib) i izvozi kao Turt
 ```
 Predmet —ka:uci→ esco:Skill ←ka:trazi— Oglas —ka:firma→ Firma
 Predmet —ka:pripadaSmeru→ Smer
+esco:Skill —skos:broader→ esco:Skill ili esco:SkillGroup (ESCO hijerarhija)
 ```
 
-- Sopstvena ontologija je mala (prostor imena `ka:`): klase Smer, Predmet, Oglas, Firma; svojstva `uci`, `trazi`, `firma`, `pripadaSmeru`.
+- Sopstvena ontologija je mala (prostor imena `ka:`): klase Smer, Predmet, Oglas, Firma; svojstva `uci`, `trazi`, `firma`, `pripadaSmeru`, `nivoHijerarhije`.
 - Veštine se ne izmišljaju: to su ESCO pojmovi sa svojim URI-jem (`http://data.europa.eu/esco/skill/...`) i nazivom `skos:prefLabel`. Zato se predmet i oglas „sreću“ u istom čvoru kada uče, odnosno traže isti pojam.
 - Predfilter deluje i na graf: u njemu su samo stručne kompetencije.
-- Četiri SPARQL upita (u aplikaciji, administrator → Graf): jaz (veštine koje traže bar 3 oglasa, a nijedan predmet ih ne uči); veštine koje se i uče i traže; pokrivenost oglasa izračunata u SPARQL-u; predmet koji pokriva najviše traženih veština.
-- Pokreće se i iz terminala: `python -m semanticki_veb.graf --rezultati rezultati/esco_E1_llm_isto`.
+- **ESCO hijerarhija (više semantike, konsultacije 23.12.).** Za svaku veštinu koja se uči ili traži graf dobija i njene šire pojmove iz ESCO-a (`skos:broader`, iz `broaderRelationsSkillPillar_en.csv`), sve do grupa veština nivoa 0–3 (`skillsHierarchy_en.csv`). Tako se predmet i oglas mogu porediti i po oblastima, a ne samo po istom pojmu.
+- Osam SPARQL upita (u aplikaciji, administrator → Graf; rezultat i u `rezultati/<naziv_pokretanja>/sparql_upiti.md`):
+  1. jaz: veštine koje traže bar 3 oglasa, a nijedan predmet ih ne uči;
+  2. veštine koje se i uče i traže;
+  3. pokrivenost oglasa izračunata u SPARQL-u;
+  4. predmet koji pokriva najviše traženih veština;
+  5. kurikulum po ESCO kategorijama (nivo 3): koliko traženih veština iz kategorije kurikulum uči, a koliko fali;
+  6. nepokrivene veštine grupisane po zajedničkom širem ESCO pojmu;
+  7. **srodna pokrivenost**: oglas traži veštinu koju kurikulum ne uči, ali kurikulum uči drugu ispod istog šireg pojma (putanja `skos:broader+`);
+  8. sažetak: traženo, pokriveno, nepokriveno i srodno pokriveno.
+- Pokreće se i iz terminala: `python -m semanticki_veb.graf --rezultati rezultati/ra15_E1_llm_isto`.
 
 ### 2.9 Merenje tačnosti (`istrazivanje/`)
 
@@ -308,6 +347,12 @@ Da bih znao koliko sistem greši, poredim ga sa **ručno označenim (zlatnim) sk
 - Programi: `evaluacija_zlatni.py` meri jedno pokretanje; `eksperimenti_zlatni.py` pokreće sistem 8 puta (V0–V3 × Put A/B); `eksperiment_esco.py` pokreće sve varijante E0–E5 i Put B; `sumarizacija.py` pravi zbirnu tabelu za oba skupa; `podesi_prag.py` bira prag na delu razvoj; `analiza_gresaka.py` za svaku zlatnu veštinu kaže gde se izgubila; `kvalitativno.py` za izabrane veštine kaže zašto su pokrivene ili nisu.
 - Nacrt mog skupa je napravio LLM (Claude), a ja sam ga pregledao. Ivanin skup je označila Ivana; izmerio sam ga jednom, sa podešavanjima izabranim unapred na SOA (nedelja 16.–22.12.).
 
+**Ručna provera na celom kurikulumu (konsultacije 23.12., `istrazivanje/rucna_provera.py`).** Zlatni skupovi mere jedan predmet. Da bih video da li izlaz na celom kurikulumu odgovara onome što bi rekao čovek, uradio sam i ručnu proveru:
+1. Nasumično sam izabrao 10 oglasa (seme 2312).
+2. Za svaki oglas napravljen je spisak stručnih zahteva koji se po mom mišljenju ne uče na kurikulumu. Pošto nisam pohađao predmete ovog smera, koristio sam podsetnik o sadržaju predmeta napravljen iz zvaničnih opisa i naslova predavanja i vežbi (`rucna_provera/kurikulum_ukratko.md`), a ne iz izlaza sistema. Spisak je predložio GPT (136 stavki); pregledao sam ga i izbacio stavke koje nisu stručne kompetencije ili se ipak uče, pa je ostalo 88. Referenca je napravljena pre nego što sam video rezultat na celom kurikulumu.
+3. Za svaku stavku sistema označio sam da li se slažem da fali, a za svaku svoju da li ju je sistem našao. Program predlaže parove po sličnosti naziva, a ja potvrđujem ili ispravljam (`rucna_provera/potvrdi.md`).
+4. Iz toga se računaju preciznost i odziv prema čoveku i F1 (`rucna_provera/ocena.md`, rezultat u 3.9).
+
 ### 2.10 Odakle dolazi koji broj
 
 | Broj u dnevniku | Fajl | Kako je dobijen |
@@ -323,13 +368,15 @@ Da bih znao koliko sistem greši, poredim ga sa **ručno označenim (zlatnim) sk
 | broj opštih zahteva koje je izbacio predfilter | `rezultati/esco_E1_llm_isto/vestine_oglasa_sve.csv`, `rezultati/esco_esi128_E1_llm_isto/vestine_oglasa_sve.csv` | kolona `opsta` |
 | graf: broj trojki, veština, jaz po SPARQL-u | `semanticki_veb/graf.py` | `--rezultati rezultati/esco_E1_llm_isto` |
 | kvalitativni nalazi | `rezultati/<naziv_pokretanja>/kvalitativno.md` | `kvalitativno.py` |
+| ceo kurikulum: 922 stručna zahteva, 56% pokriveno | `rezultati/ra15_E1_llm_isto/vestine_oglasa.csv` | broj redova i udeo redova sa `pokriveno` = true |
+| graf: 250 / 188 / 62 / 15 (traženo, uči se, fali, srodno) i kategorije | `rezultati/ra15_E1_llm_isto/sparql_upiti.md` | SPARQL upiti 5, 7 i 8 |
+| ručna provera: 73% / 40% / F1 0,51 | `rucna_provera/ocena.md` | `python -m istrazivanje.rucna_provera oceni` |
 
 ### 2.11 Šta je pripremljeno, a još se ne koristi ili nije izmereno
 
 | Deo | Stanje |
 |---|---|
 | Opis firme uz oglas (`oglas_sa_opisom_firme`) | radi u programu, nije izmereno |
-| E1 na svih 5 predmeta i 35 oglasa | u toku: 298 delova teksta, do 23.12. obrađen 181; besplatna kvota Groq-a, još oko 2–3 dana |
 | Prag za Put B (`prag_b`) | nije podešen; Put B je sada samo za poređenje |
 | Drugi višejezički embedding modeli (bge-m3, multilingual-e5) | nisu probani |
 | Krouler za oglase | oglasi su preuzeti jednokratno; krouler ima samo osnovu (robots.txt, pauza) |
@@ -349,7 +396,7 @@ Da bih znao koliko sistem greši, poredim ga sa **ručno označenim (zlatnim) sk
 | Veštine u jazu | 106 | 93 |
 | Kandidati za zastareo sadržaj | 33 | 61 |
 
-Najtraženije veštine koje nijedan predmet ne uči: communication (15 oglasa), TypeScript (9), troubleshoot (7), JavaScript (6). Deo rasta 46% → 51% je šum: rečnik u srpskim materijalima nalazi reči koje se samo pominju (PHP, German, Russian), a ključne teme (paralelno programiranje, kompajleri) ne prepoznaje. Isto pokretanje sa glavnom varijantom E1 i predfilterom je u toku (2.11).
+Najtraženije veštine koje nijedan predmet ne uči: communication (15 oglasa), TypeScript (9), troubleshoot (7), JavaScript (6). Deo rasta 46% → 51% je šum: rečnik u srpskim materijalima nalazi reči koje se samo pominju (PHP, German, Russian), a ključne teme (paralelno programiranje, kompajleri) ne prepoznaje. Isto pokretanje sa glavnom varijantom E1, predfilterom i svih 15 predmeta je u odeljku 3.8.
 
 ### 3.2 Merenje na zlatnom skupu SOA (test deo, 14 oglasa, nivo V3)
 
@@ -413,11 +460,16 @@ Izabrana je **E1**. Na testu je više od tri puta bolja od E0 (F1 0,40 prema 0,1
 
 | | SOA (moj skup) | ESI128 (Ivanin skup) |
 |---|---|---|
-| Izbačeno opštih zahteva | 105 od 680 (15%) | 139 od 509 (27%) |
-| E1 na testu: lažno pokriveno | 30 → 24 (tačno pokriveno ostaje 20) | 6 |
-| E1 na testu: F1 uparivanja | 0,38 → 0,40 | 0,43 |
+| Prva verzija (stručno/opšte): izbačeno | 105 od 680 (15%) | 139 od 509 (27%) |
+| **Druga verzija (tvrde): izbačeno (O)** | **104 od 680 (15%)** | **135 od 509 (27%)** |
+| Druga verzija: tvrda kompetencija, pogrešan ESCO pojam (P) | 65 | 13 |
+| E1 na razvoju: tačno / lažno / propušteno, F1 | prva 13 / 15 / 9, 0,52 → druga 12 / 12 / 10, 0,52 | – |
+| E1 na testu: lažno pokriveno | bez predfiltera 30 → sa predfilterom 24 (tačno pokriveno ostaje 20) | 6 |
+| E1 na testu: F1 uparivanja | bez predfiltera 0,38 → 0,40 (obe verzije) | 0,43 (obe verzije) |
 
-Izbačeni su npr. engleski jezik, komunikacija, timski rad, proaktivnost, radoznalost, samostalan rad, rad na daljinu i dežurstva. Granični slučajevi su sertifikati CKA/CKS, pair programming, učešće u design review-u i *solve technical problems*. Predfilter malo popravlja preciznost, a ne gubi tačna pokrivanja.
+Izbačeni su npr. engleski jezik, komunikacija, timski rad, proaktivnost, radoznalost, samostalan rad, rad na daljinu i dežurstva. Granični slučajevi su sertifikati CKA/CKS, pair programming, učešće u design review-u i *solve technical problems*.
+
+Predfilter malo popravlja preciznost, a ne gubi tačna pokrivanja. Druga verzija praktično ne menja F1, jer zlatni skupovi i ranije sadrže uglavnom stručne veštine. Glavna razlika je u prikazu: opšti zahtevi i pogrešni ESCO pojmovi više ne ulaze u jaz ni u graf. Na celom kurikulumu (3.8) predfilter je izbacio 172 od 1.094 zahteva iz oglasa, a kod 79 je odbacio pogrešan ESCO pojam.
 
 ### 3.7 Kvalitativni nalazi i graf: šta F1 ne pokazuje
 
@@ -433,7 +485,64 @@ Izbačeni su npr. engleski jezik, komunikacija, timski rad, proaktivnost, radozn
 
 **Graf za SOA (E1):** 1.499 trojki, 1 predmet, 20 oglasa, 18 firmi, 356 ESCO veština. SPARQL upit za jaz daje: conduct ICT code review (8 oglasa), principles of artificial intelligence (7), Python (6), debug software (4), PHP, green computing, web application security threats (po 3). Engleski i komunikacija više nisu u jazu, jer ih je predfilter izbacio.
 
-**Zaključak.** ESCO pojmovi su ponekad preširoki. To je glavno ograničenje poređenja preko ESCO-a i razlog zašto je kvalitativni pregled potreban pored F1. Da li jaz za ESI128 uči neki drugi predmet smera, pokazaće pokretanje na 5 predmeta.
+**Zaključak.** ESCO pojmovi su ponekad preširoki. To je glavno ograničenje poređenja preko ESCO-a i razlog zašto je kvalitativni pregled potreban pored F1. Na celom kurikulumu (3.8, 3.9) vidi se isti obrazac: preširok ESCO pojam je i glavni razlog neslaganja sistema sa ručnom proverom.
+
+### 3.8 Studija slučaja: ceo kurikulum (15 predmeta, 35 oglasa, E1, samo tvrde kompetencije)
+
+**Kako je dobijeno:** `python pokreni.py --config config_ra5.yaml` (595 delova teksta za LLM; zbog besplatne kvote trajalo je od 23. do 30.12.), pa `python -m semanticki_veb.graf --rezultati rezultati/ra15_E1_llm_isto`. Ovo nije mera tačnosti: tačnost je merena u 3.4, 3.5 i 3.9.
+
+| Mera | Vrednost |
+|---|---|
+| Izvučene veštine iz predmeta / iz oglasa | 7.740 / 1.094 |
+| Izbačeno predfilterom (O) / odbačen pogrešan ESCO pojam (P) | 172 / 79 |
+| Stručni zahtevi iz oglasa | 922 |
+| Udeo stručnih zahteva koje kurikulum pokriva | 56% |
+| Prosečna pokrivenost oglasa (oglas → smer) | 55% |
+| Graf | 7.521 trojka, 920 ESCO veština, 336 ESCO grupa veština |
+| Različite ESCO veštine koje oglasi traže / kurikulum uči / fale | 250 / 188 / 62 |
+| Od 62 koje fale: kurikulum uči srodnu (isti širi ESCO pojam) | 15 |
+
+**Po ESCO kategorijama (SPARQL upit 5, najveći jaz prvo):**
+
+| Kategorija (ESCO, nivo 3) | Traženo | Kurikulum uči | Fali |
+|---|---|---|---|
+| protecting ICT devices | 11 | 6 | 5 |
+| software and applications development and analysis | 42 | 38 | 4 |
+| designing ICT systems or applications | 16 | 12 | 4 |
+| using digital tools for collaboration and productivity | 10 | 6 | 4 |
+| database and network design and administration | 37 | 34 | 3 |
+
+**Koji predmet pokriva najviše traženih veština (upit 4):** Servisno orijentisane arhitekture (102), Baze podataka 1 (76), OISISI (68), Operativni sistemi (62), Veb programiranje (49); najmanje Algebra (9).
+
+**Srodna pokrivenost (upit 7), primeri:** oglas traži *perform ICT security testing*, a kurikulum uči *execute software tests*; oglas traži Nessus, a kurikulum uči druge alate za penetraciono testiranje (OWASP ZAP, Wireshark).
+
+**Kvalitativno:**
+- Jaz po SPARQL-u (upit 1, bar 3 oglasa) je kratak: network engineering (5 oglasa), automation technology (4), business intelligence i audit techniques (po 3). Tehnologije koje oglasi stvarno traže, a kurikulum ne uči (React, Next.js, Kubernetes, AWS), tu se ne vide, jer ih preširok ESCO pojam proglasi pokrivenim (3.9).
+- ESCO pojmovi za veštine iz materijala predmeta su ponekad pogrešni (*calculate aircraft weight*, *assist children with homework*), pa se u kategorijama pojavljuje i *installing wooden and metal components*. To su greške izbora ESCO pojma, a ne stvarni sadržaj kurikuluma; nisu ručno ispravljane.
+
+### 3.9 Ručna provera: da li sistem kaže isto što i čovek (10 oglasa)
+
+**Kako je dobijeno:** postupak u 2.9; rezultat u `rucna_provera/ocena.md`.
+
+| | |
+|---|---|
+| Kada sistem kaže da nešto fali, slažem se (preciznost prema čoveku) | 56 od 77 = **73%** |
+| Od onoga što po meni fali, sistem nalazi (odziv prema čoveku) | 35 od 88 = **40%** |
+| F1 | **0,51** |
+
+Sistem je pouzdan kad kaže da nešto fali, ali propušta više od polovine onoga što bi rekao čovek. Najbolje se slaže kod oglasa za DevOps i baze podataka (O027: 13 od 15 stavki sistema, O032: 12 od 14), a najslabije kod bezbednosti (O018: 2 od 6) i full-stack razvoja (O007: 1 od 3).
+
+**Zašto sistem propušta (53 stavke):**
+
+| Razlog | Broj | Primeri |
+|---|---|---|
+| izvučeno, ali proglašeno pokrivenim | 35 | preširok ESCO pojam: AWS, Azure, GCP → *cloud technologies* (SOA ima predavanje o osnovama clouda); Next.js → *JavaScript Framework* (WEB uči Vue.js); Kubernetes → *manage ICT virtualisation environments*; k6 → *execute software tests*; MCP serveri → *proxy servers*. Deo su tehnologije koje se u materijalima zaista pominju (Redux u WEB-u, OpenTelemetry i agilne prakse u SOA) |
+| nije izvučeno kao posebna veština | 17 | opisni zahtevi (automatizovano i regresiono testiranje, napredno upravljanje PostgreSQL bazama) i retki alati (S3, Apache Iceberg, DuckLake) |
+| izbačeno predfilterom | 1 | Flutter, koji oglas navodi kao „spremnost da se nauči“ |
+
+**Tumačenje.**
+- Glavna slabost sistema na celom kurikulumu nije izvlačenje nego preširok ESCO pojam, koji „fali“ pretvara u „pokriveno“. To se ne vidi iz F1 na zlatnim skupovima jednog predmeta.
+- Deo neslaganja je do reference: podsetnik je pravljen iz naslova predavanja, pa ne zna da se Redux ili OpenTelemetry pominju u materijalima. Otvoreno je pitanje koliko pominjanje u materijalu znači da se nešto uči.
 
 ---
 
@@ -447,12 +556,14 @@ Izbačeni su npr. engleski jezik, komunikacija, timski rad, proaktivnost, radozn
 - **Prevođenje na ESCO:** tehnologije kojih nema u ESCO-u (Docker, Spring Boot, Go) dobijaju samo širi pojam ili nijedan; višeznačne reči daju besmislene parove (*Playwright* → *work with playwrights*); preširoki pojmovi daju lažna pokrivanja (Git i go mod, 3.7).
 - **Mera:** F1 po ESCO URI-ju ne vidi veštine bez ESCO pojma; mera po tekstu ide naruku Putu B.
 - **Srpski tekst:** ESCO nema srpski. Rečnik na srpskim materijalima pravi šum; LLM i višejezički model to delimično rešavaju.
-- **Besplatni API-ji:** dnevne kvote (Groq, Gemini). Zbog njih je za izbor ESCO pojma korišćen manji model (`gemini-3.5-flash-lite`), koji pravi više grešaka, a pokretanje na 5 predmeta traje više dana.
+- **Besplatni API-ji:** dnevne kvote (Groq, Gemini). Zbog njih je za izbor ESCO pojma korišćen manji model (`gemini-3.5-flash-lite`), koji pravi više grešaka, a pokretanje na 15 predmeta je trajalo od 23. do 30.12.
+- **Ceo kurikulum:** Osnove programiranja nisu ušle (nema dostupnih materijala). Sistem ne razlikuje da li se tehnologija na predmetu samo pominje ili se zaista uči: jedno pominjanje u materijalu je dovoljno za „pokriveno“.
+- **Ručna provera:** 10 oglasa i jedan ocenjivač, koji nije pohađao predmete i koristio je podsetnik iz zvaničnih opisa. Referentni spisak je predložio GPT, a ja sam ga pregledao i ispravio. Zato je to ilustracija, a ne precizno merenje.
 - **Pokrivenost zavisi od metode:** na istim podacima od 9% do 44%. Zaključci o relevantnosti kurikuluma moraju da navedu metodu.
 - **Oglasi:** 35 umesto ciljanih ~200; uslove korišćenja HelloWorld.rs treba zapisati; LinkedIn zabranjuje automatsko prikupljanje.
 - **Materijali** su dobijeni od kolega; ne objavljuju se i ne šalju se servisima koji ih mogu koristiti za treniranje.
 
-**Rešeno:** ESCO nema srpsku verziju (28 jezika, hrvatski postoji) · Docker i Spring Boot ne postoje u ESCO v1.2.1 · predmeti: 5 predmeta RA, svi sa materijalima · oglasi: HelloWorld.rs (35, 04.12.2026) · Ivanin skup: ESI128 i 20 oglasa sa Infostuda, izmeren jednom · glavna varijanta: E1 · glavna mera: F1 uparivanja.
+**Rešeno:** ESCO nema srpsku verziju (28 jezika, hrvatski postoji) · Docker i Spring Boot ne postoje u ESCO v1.2.1 · predmeti: 15 predmeta RA, svi sa materijalima (bez Osnova programiranja) · oglasi: HelloWorld.rs (35, 04.12.2026) · Ivanin skup: ESI128 i 20 oglasa sa Infostuda, izmeren jednom · glavna varijanta: E1 · glavna mera: F1 uparivanja.
 
 **Van opsega (dalji rad):** proširivanje ESCO-a pojmovima koje nađe LLM, a kojih u ESCO-u nema.
 
@@ -462,13 +573,14 @@ Izbačeni su npr. engleski jezik, komunikacija, timski rad, proaktivnost, radozn
 
 | # | Šta radim | Status |
 |---|---|---|
-| 1 | E1 na svih 5 predmeta i 35 oglasa i jedan zaključak za ceo kurikulum | u toku, još oko 2–3 dana |
-| 2 | Kvalitativni pregled za ceo smer i snimci ekrana aplikacije (3–4) | posle 1 |
-| 3 | Tekst rada (~10 strana): uvod, podaci, metod, izbor E1, rezultati na dve baze, studija slučaja, zaključak | plan postoji; delovi koji ne zavise od 1 pišu se odmah |
-| 4 | Izmeriti da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) | nije urađeno; ako ostane vremena |
-| 5 | Intervali poverenja (bootstrap po oglasima) za 3.4 i 3.5 | nije urađeno; ako ostane vremena |
-| 6 | Proširivanje ESCO-a (npr. Spring Boot → Java) i jači model za izbor ESCO pojma | van opsega, dalji rad |
-| 7 | Merenje na Ivaninom skupu (ESI128) | **urađeno** (3.5) |
+| 1 | E1 na celom kurikulumu (15 predmeta) i jedan zaključak za ceo kurikulum | **urađeno** (3.8) |
+| 2 | Ručna provera i kvalitativni pregled za ceo kurikulum | **urađeno** (3.9) |
+| 3 | Snimci ekrana aplikacije (3–4) | sledeće |
+| 4 | Tekst rada (~10 strana): uvod, podaci, metod, izbor E1, rezultati na dve baze, studija slučaja, ručna provera, zaključak | plan postoji (`SEMINARSKI_PLAN.md`) |
+| 5 | Izmeriti da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) | nije urađeno; ako ostane vremena |
+| 6 | Intervali poverenja (bootstrap po oglasima) za 3.4 i 3.5 | nije urađeno; ako ostane vremena |
+| 7 | Proširivanje ESCO-a (npr. Spring Boot → Java) i jači model za izbor ESCO pojma | van opsega, dalji rad |
+| 8 | Merenje na Ivaninom skupu (ESI128) | **urađeno** (3.5) |
 
 ---
 
@@ -669,6 +781,80 @@ E1 ima najbolji F1 na razvoju SOA i zato je izabrana; na Ivaninom skupu je tako�
 1. Završiti pokretanje na 5 predmeta, pa uraditi kvalitativni pregled za ceo smer i snimke ekrana aplikacije.
 2. Pisati seminarski rad. Uvod, podaci, metod i rezultati na dve baze mogu odmah, jer su ti rezultati konačni.
 
+### Nedelja 23.–30.12.2026: smernice sa konsultacija 23.12, tvrde kompetencije, ceo kurikulum, ESCO hijerarhija i ručna provera
+
+**Smernice sa konsultacija (23.12.2026).**
+1. Treba uraditi kvalitativnu proveru: ono što sistem kaže da kurikulumu fali treba da se poklopi sa onim što bi rekao kolega koji poznaje i kurikulum i oglase.
+2. Predfilter treba da zadrži samo tvrde (stručne) kompetencije. Primer koji ne sme da se računa: „Blameless retrospectives“ → ESCO *accept own accountability*.
+3. Jedinica poređenja je ceo kurikulum (smer), a ne pojedinačni predmeti.
+4. Više semantike, manje tehničkih detalja.
+
+**Šta sam uradio.**
+- **Predfilter, druga verzija: tvrde kompetencije (smernica 2, `engine/predfilter.py`).** LLM za svaku veštinu iz oglasa sada vidi i ESCO pojam koji joj je dodeljen i daje jedan od tri odgovora:
+  - **T**: tvrda kompetencija, a ESCO pojam odgovara;
+  - **P**: tvrda kompetencija, ali je ESCO pojam pogrešan (npr. React → *react to physical changes*, Playwright → *analyse theatre texts*). Veština ostaje u poređenju, ali bez ESCO pojma, pa se poredi po nazivu;
+  - **O**: meka veština, osobina, strani jezik, godine iskustva ili uslovi rada. Ne ulazi u poređenje.
+
+  Treći odgovor (P) sam dodao jer je prva proba sa samo dva odgovora izbacivala prave tehnologije kojima je embedding dodelio pogrešan ESCO pojam. Prva verzija je sačuvana kao `predfilter_definicija: opste`, a njeni rezultati u `rezultati/predfilter_v1_opsti/`. Promena je urađena po smernici sa konsultacija, a ne prema rezultatu merenja. Izvlačenje se i dalje meri pre filtera.
+- **Ceo kurikulum (smernica 3).** Glavno pokretanje (`config_ra5.yaml`) obuhvata svih 15 predmeta smera RA za koje postoje zvanični nastavni materijali (predavanja i vežbe) i 35 oglasa: ukupno 595 delova teksta za LLM. Osnove programiranja nisu ušle jer za taj predmet nema dostupnih materijala. Pošto besplatna Groq kvota propušta oko 55–60 delova dnevno, pokretanje je trajalo više dana. Model je isti kao u merenju (`gpt-oss-120b` za izvlačenje, Gemini za izbor ESCO pojma i predfilter).
+- **Rezervni plan (`istrazivanje/presek.py`).** Program prvo obrađuje sve predmete, pa tek onda oglase. Zato sam napravio i pokretanje sa predmetima čije je izvlačenje već završeno (prvo 10, zatim 14 od 15), sa istim podešavanjima. Tako je rezultat za prikaz postojao i pre kraja glavnog pokretanja.
+- **Ispravka čitanja odgovora (`engine/llm.py`).** Kod jednog dela materijala za Mobilne aplikacije model je, citirajući Android kod, vraćao JSON sa pravim prelaskom u novi red i neispravnim `\` unutar niske, pa je odgovor odbijan. Čitač sada podnosi te dve greške. Odgovori koji su i ranije bili ispravni čitaju se potpuno isto, pa se raniji rezultati ne menjaju.
+- **Više semantike: ESCO hijerarhija u grafu (smernica 4, `semanticki_veb/graf.py`).** U RDF graf sam dodao ESCO hijerarhiju: veze `skos:broader` između veština i grupe veština (nivoi 0–3). Novi SPARQL upiti (5–8) koriste putanje kroz hijerarhiju (`skos:broader+`):
+  - šta tržište traži i koliko kurikulum pokriva, po kategorijama veština;
+  - nepokrivene veštine grupisane po širem ESCO pojmu;
+  - **srodna pokrivenost**: veština nije pokrivena, ali kurikulum uči srodnu veštinu ispod istog šireg pojma;
+  - zbirni pregled (traženo / pokriveno / fali / srodno pokriveno).
+- **Aplikacija.** Na kartici „Za fakultet“ je pregled „Kurikulum i tržište rada“ po kategorijama veština, sa grafikonom i listom srodne pokrivenosti. Meni pokretanja sadrži samo ono što je potrebno za prikaz (glavni rezultat, merenja na SOA i ESI128, poređenje sa Putem B). Graf za jedan oglas sada prikazuje i veštine koje predmeti uče, a taj oglas ih ne traži.
+- **Ručna provera (smernica 1, `istrazivanje/rucna_provera.py`).** Izabrao sam nasumično 10 oglasa (seme 2312). Pošto nisam pohađao predmete ovog smera, napravio sam podsetnik o sadržaju predmeta iz zvaničnih opisa i naslova predavanja i vežbi, a ne iz izlaza sistema (`rucna_provera/kurikulum_ukratko.md`). Za svaki oglas je GPT predložio spisak stručnih zahteva koji se ne uče na kurikulumu (136 stavki). Taj predlog sam pregledao uz podsetnik i izbacio stavke koje nisu stručne kompetencije ili se ipak uče. Ostalo je 88 stavki, i one su referenca za poređenje. Referenca je napravljena pre nego što sam video rezultat glavnog pokretanja.
+
+**Rezultat 1: predfilter, druga verzija (ponovljeno merenje na obe baze).**
+
+| | SOA | ESI128 |
+|---|---|---|
+| Izbačeno kao opšte (O) | 104 od 680 | 135 od 509 |
+| Tvrda kompetencija, pogrešan ESCO pojam (P) | 65 | 13 |
+| F1 uparivanja, E1, razvoj | 0,52 (ranije 0,52) | – |
+| F1 uparivanja, E1, test | 0,40 (bez promene) | 0,43 (bez promene) |
+
+F1 se praktično ne menja: predfilter odlučuje šta ulazi u poređenje, a zlatni skupovi su i ranije sadržali uglavnom stručne veštine. Glavna korist je u prikazu, jer opšti zahtevi i pogrešni ESCO pojmovi više ne ulaze u jaz ni u graf.
+
+**Rezultat 2: ceo kurikulum (15 predmeta, 35 oglasa).**
+- Iz oglasa je izvučeno 1.094 zahteva; predfilter je izbacio 172 kao opšta, a kod 79 je odbacio pogrešan ESCO pojam. Ostala su 922 stručna zahteva, i kurikulum pokriva 56% njih.
+- U RDF grafu (7.521 trojka, 920 ESCO veština i 336 ESCO grupa) oglasi traže 250 različitih ESCO veština. Kurikulum uči 188, a 62 fale. Za 15 od tih 62 kurikulum uči srodnu veštinu ispod istog šireg ESCO pojma (npr. traži se *perform ICT security testing*, a uči se *execute software tests*).
+- Najveći jaz po ESCO kategorijama: zaštita IKT uređaja (5 od 11 traženih se ne uči), razvoj i analiza softvera (4 od 42), projektovanje IKT sistema (4 od 16), alati za saradnju (4 od 10).
+- Predmeti koji pokrivaju najviše traženih veština: Servisno orijentisane arhitekture (102), Baze podataka 1 (76), OISISI (68), Operativni sistemi (62), Veb programiranje (49).
+
+**Rezultat 3: poređenje sa ručnom proverom (10 oglasa, `rucna_provera/ocena.md`).** Za svaku stavku sistema sam označio da li se slažem da stvarno fali, a za svaku svoju stavku da li ju je sistem našao.
+
+| | |
+|---|---|
+| Kada sistem kaže da nešto fali, slažem se (preciznost) | 56 od 77 = 73% |
+| Od onoga što po meni fali, sistem nalazi (odziv) | 35 od 88 = 40% |
+| F1 | 0,51 |
+
+Sistem je, dakle, pouzdan kad kaže da nešto fali, ali propušta više od polovine onoga što bi rekao čovek. Od 53 propuštene stavke:
+- **35: sistem je zahtev izvukao, ali ga je proglasio pokrivenim.** Glavni uzrok je preširok ESCO pojam: AWS, Azure i GCP → *cloud technologies* (a SOA ima predavanje o osnovama clouda); Next.js → *JavaScript Framework* (WEB uči Vue.js); Kubernetes → *manage ICT virtualisation environments*; k6 → *execute software tests*; MCP serveri → *proxy servers*. Deo su i tehnologije koje se u materijalima zaista pominju, ali se ne uče detaljno (Redux u WEB-u, OpenTelemetry i agilne prakse u SOA). Tu je referenca nepotpuna, jer je podsetnik pravljen iz naslova predavanja, a pitanje je koliko pominjanje znači da se nešto uči.
+- **17: sistem zahtev nije izvukao kao posebnu veštinu**, uglavnom opisne zahteve (automatizovano i regresiono testiranje, napredno upravljanje PostgreSQL bazama) i retke alate (S3, Apache Iceberg, DuckLake).
+- **1: izbačen predfilterom** (Flutter, jer ga oglas navodi kao „spremnost da se nauči“).
+
+**Šta sam naučio.**
+- Ručna provera pokazuje gde je glavna slabost sistema: ne u izvlačenju, nego u tome što preširok ESCO pojam pretvara „fali“ u „pokriveno“. To se ne vidi iz F1 na zlatnim skupovima.
+- Granica između opšteg i stručnog nije dovoljna. Predfilter mora da vidi i ESCO pojam, jer je deo „opštih“ veština zapravo prava tehnologija sa pogrešno dodeljenim pojmom.
+- ESCO hijerarhija daje drugi pogled na jaz. Umesto spiska pojedinačnih alata vidi se koje oblasti tržište traži, a kurikulum ih ne pokriva, i gde kurikulum uči nešto srodno.
+- Besplatni API-ji su dovoljni za ovakvo istraživanje, ali traže planiranje (redosled obrade, keš, rezervno pokretanje).
+
+**Ograničenja.**
+- Osnove programiranja nisu ušle u kurikulum (nema dostupnih materijala).
+- Referenca za ručnu proveru nije napravljena potpuno ručno: GPT je predložio spisak, a ja sam ga pregledao i ispravio. Ocenjivač je jedan, i nije pohađao predmete, pa je koristio podsetnik iz zvaničnih opisa.
+- Ručna provera obuhvata 10 oglasa, pa je to ilustracija, a ne precizno merenje.
+- Sistem ne razlikuje da li se tehnologija na predmetu samo pominje ili se zaista uči; jedno pominjanje u materijalu je dovoljno za „pokriveno“.
+- ESCO pojmovi su ponekad preširoki ili pogrešni i za veštine iz materijala predmeta (npr. *calculate aircraft weight*, *assist children with homework*), što se vidi u SPARQL upitu o srodnoj pokrivenosti.
+- Predfilter i izbor ESCO pojma radi LLM, a granični slučajevi nisu ručno ispravljani.
+
+**Sledeće.**
+1. Snimci ekrana aplikacije.
+2. Seminarski rad: rezultati na celom kurikulumu, poređenje sa ručnom proverom i ograničenja iz ovog unosa.
+
 <!--
 Šablon za nove unose:
 
@@ -701,6 +887,10 @@ E1 ima najbolji F1 na razvoju SOA i zato je izabrana; na Ivaninom skupu je tako�
 | **Put A / Put B** | poređenje preko istog ESCO URI-ja / po sličnosti naziva, bez ESCO-a |
 | **Predfilter** | korak koji iz oglasa izbacuje opšte zahteve pre poređenja |
 | **Opšti zahtev** | zahtev iz oglasa koji nije kompetencija studijskog programa: motivacija, timski duh, strani jezik, uslovi rada |
+| **Tvrda kompetencija** | stručno znanje ili veština koja se može naučiti na predmetu (jezik, alat, metoda); suprotno od meke veštine, osobine ili uslova rada |
+| **ESCO hijerarhija** | veze `skos:broader` od uže ka široj veštini i do grupa veština (nivoi 0–3) |
+| **Srodna pokrivenost** | oglas traži veštinu koju kurikulum ne uči, ali kurikulum uči drugu veštinu ispod istog šireg ESCO pojma |
+| **Ručna provera** | poređenje izlaza sistema sa mojom ocenom šta oglasu fali, na 10 oglasa |
 | **Oglas → smer** | koliki deo veština iz oglasa smer pokriva (npr. 3 od 5 = 60%) |
 | **Smer → oglas** | koliki deo veština smera oglas traži |
 | **Jaz** | veštine koje oglasi traže, a nijedan predmet ne pokriva |
@@ -723,12 +913,14 @@ curriculum-job-alignment/
 ├── config.yaml            podrazumevana podešavanja
 ├── config_soa.yaml        moj zlatni skup (SOA)
 ├── config_esi128.yaml     Ivanin zlatni skup (ESI128)
-├── config_ra5.yaml        studija slučaja: svih 5 predmeta i 35 oglasa, varijanta E1
+├── config_ra5.yaml        studija slučaja: ceo kurikulum (15 predmeta) i 35 oglasa, varijanta E1 (naziv fajla je ostao od verzije sa 5 predmeta)
+├── config_ra_presek.yaml  rezervni plan: isto, samo predmeti čije je izvlačenje završeno (istrazivanje/presek.py)
 ├── pokreni.py             pokretanje celog programa
 ├── aplikacija.py          aplikacija u pregledaču (Streamlit), prikaz za korisnika i za administratora
 ├── engine/                program, koraci 1–5 (učitavanje, izvlačenje, LLM, embedding, ESCO, predfilter, poređenje, dataset)
 ├── semanticki_veb/        RDF graf, ontologija i SPARQL upiti
-├── istrazivanje/          merenje tačnosti, eksperimenti, zbirna tabela, podešavanje praga, analiza grešaka, kvalitativni pregled
+├── istrazivanje/          merenje tačnosti, eksperimenti, zbirna tabela, podešavanje praga, analiza grešaka, kvalitativni pregled, ručna provera
+├── rucna_provera/         ručna provera: podsetnik o predmetima, moja ocena, potvrda i rezultat (tekstovi oglasa NE idu na git)
 ├── zlatni_skup_SOA/       ručno označen skup za SOA (oznake; tekstovi materijala i oglasa NE)
 ├── zlatni_skup_ESI128/    Ivanin skup, preveden u isti format
 ├── rezultati_objavljeni/  tabele sa brojevima iz eksperimenata
