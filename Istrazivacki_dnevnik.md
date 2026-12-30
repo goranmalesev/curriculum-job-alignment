@@ -547,6 +547,34 @@ Sistem je pouzdan kad kaže da nešto fali, ali propušta više od polovine onog
 
 ---
 
+### 3.10 Od oglasa ka kurikulumu: kvalitativna ocena jaza (34 oglasa)
+
+**Zašto:** na konsultacijama 30.12. profesor je predložio da se gleda samo od oglasa ka kurikulumu i da se za svaku veštinu koja fali proceni da li je kurikulum treba da pokrije. Ono što kurikulum uči, a oglasi ne traže, nije mana fakulteta.
+
+**Kako je dobijeno:** `python -m istrazivanje.analiza_oglasa tabele` pravi tabelu oglasa i obrazac sa 328 različitih veština za koje sistem kaže da fale. Svaku sam ručno označio jednom od četiri kategorije, uz čitanje oglasa gde nije bilo jasno. Zatim `python -m istrazivanje.analiza_oglasa oceni` računa rezultat (`analiza_jaza/ocena.md`, `rezultati/ra15_E1_llm_isto/analiza_jaza.csv`). Oglas O026 posle predfiltera nema stručnih zahteva, pa je oglasa 34.
+
+| kategorija | različitih veština | pojavljivanja u oglasima |
+|---|---|---|
+| J: pravi jaz (u fokusu smera, ne uči se) | 112 | 141 |
+| F: van fokusa smera | 141 | 157 |
+| N: nije tvrda kompetencija / preopšte | 51 | 60 |
+| G: greška sistema (ipak se uči) | 24 | 37 |
+
+**Pokrivenost u fokusu smera** za jedan oglas je (pokriveno + G) / (traži − F − N). Ona meri koliko oglasa kurikulum pokriva od onoga što bi i trebalo da pokrije.
+
+- Prosek po oglasu je **81%** (medijana 83%). Bez ove ocene, samo po sistemu, prosek je 57%.
+- 6 oglasa ima 100%: kod njih fali samo ono što je van fokusa smera (npr. Network Engineer, Game Mathematician, Database Admin). Kurikulum im u suštini odgovara.
+- 20 od 34 oglasa ima bar 80%.
+- Ispod 60% su samo četiri oglasa, i svi su DevOps i infrastruktura: O004 DevOps Engineer, O027 DevOps Engineer (iGaming), O030 Container Engineer i O031 Senior DevSecOps Engineer.
+
+**Pravi jaz** je skoncentrisan u jednoj oblasti: cloud i infrastruktura kao kod (Terraform 8 oglasa, AWS 5, Kubernetes 5, Pulumi 3, GCP 3, GitHub Actions 2) i observability (Prometheus, Grafana, ELK, SLO, tracing). Iz drugih oblasti tu su React (4 oglasa), Spring/Spring Boot i Hibernate, alati za testiranje (Playwright, Jest, Pytest, Postman) i redovi poruka (Kafka, RabbitMQ, Redis).
+
+**Van fokusa smera** su mrežno inženjerstvo (BGP, MPLS, CCNP), domensko znanje (iGaming, AML/KYC, finansije, blockchain), specifične data platforme (Snowflake, Databricks, dbt), CAD formati, kao i Rust.
+
+**Greška sistema (G)** je 24 veštine. Sistem je proglasio da fale, a kurikulum ih uči: CI/CD, strukture podataka, konkurentnost, transakcije, optimizacija upita, Git. Za većinu je pretraga materijala potvrdila da se pominju (npr. CI/CD u SOA i Osnovama IS i SI, transakcije u Bazama podataka 1 i 2, Git u četiri predmeta). Za *Graph theory*, *Pair programming* i *SDLC knowledge* pretraga materijala nije našla pojam, pa su te tri ocene nesigurne.
+
+**Ograničenja:** ocenjivač je jedan (ja). Granica između J i F je delom stvar procene: za Rust ili Kotlin bi se moglo tvrditi i jedno i drugo. Pokrivenost u fokusu smera zavisi od te procene i nije mera tačnosti sistema.
+
 ## 4. Ograničenja i otvorena pitanja
 
 - **Zlatni skup:** nacrt mog skupa napravio je LLM (Claude), a predmet SOA nisam slušao. Zato sistem koristi druge modele (`gpt-oss-120b`, Gemini), ali prednost LLM sistema na ovom skupu nije isključena. Ivanin skup, koji je označila Ivana, potvrđuje izbor E1 (F1 0,43).
@@ -576,6 +604,8 @@ Sistem je pouzdan kad kaže da nešto fali, ali propušta više od polovine onog
 |---|---|---|
 | 1 | E1 na celom kurikulumu (15 predmeta) i jedan zaključak za ceo kurikulum | **urađeno** (3.8) |
 | 2 | Ručna provera i kvalitativni pregled za ceo kurikulum | **urađeno** (3.9) |
+| 2a | Tabela 35 oglasa (oglas → kurikulum) i tabela po predmetu (konsultacije 30.12) | **urađeno** (`analiza_jaza/`) |
+| 2b | Kvalitativna ocena svake veštine koja fali: pravi jaz / van fokusa / nije tvrda / greška sistema | **urađeno** (3.10) |
 | 3 | Snimci ekrana aplikacije (3–4) | sledeće |
 | 4 | Tekst rada (~10 strana): uvod, podaci, metod, izbor E1, rezultati na dve baze, studija slučaja, ručna provera, zaključak | plan postoji (`SEMINARSKI_PLAN.md`) |
 | 5 | Izmeriti da li opis firme u oglasu pomaže (`oglas_sa_opisom_firme`) | nije urađeno; ako ostane vremena |
@@ -855,6 +885,19 @@ Sistem je, dakle, pouzdan kad kaže da nešto fali, ali propušta više od polov
 **Sledeće.**
 1. Snimci ekrana aplikacije.
 2. Seminarski rad: rezultati na celom kurikulumu, poređenje sa ručnom proverom i ograničenja iz ovog unosa.
+
+**Konsultacije 30.12.2026: smernice.**
+- Pored grafa prikazati rezultat i tabelarno, verbalno: za svaki oglas šta traži, sa kojim predmetom se poklapa i šta fali; za svaki predmet šta je iz njega izvučeno.
+- Gledati samo smer od oglasa ka kurikulumu. Ono što kurikulum uči, a oglasi ne traže, nije mana fakulteta, pa „zastareo sadržaj“ (smer → oglas) nije nalaz rada.
+- Proći kvalitativno kroz svih 35 oglasa, jedan po jedan: za svaku veštinu koja fali odlučiti da li je kurikulum treba da pokrije (pravi jaz) ili je van fokusa smera (npr. elektromehanika za softversko inženjerstvo). Ako fali samo ono što je van fokusa, kurikulum oglasu u suštini odgovara.
+- Tabelu 35 oglasa (izvučene kompetencije, mapiranje, šta fali) i njenu analizu uneti u tekst rada.
+
+**Urađeno posle konsultacija.**
+- `python -m istrazivanje.analiza_oglasa tabele` pravi `analiza_jaza/tabela_oglasa.md` (zbirna tabela za 34 oglasa sa stručnim zahtevima i tabela po oglasu: veština → predmet ili FALI; oglas O026 posle predfiltera nema stručnih zahteva), `analiza_jaza/tabela_predmeta.md` (za svaki predmet: koje tražene veštine pokriva i u koliko oglasa) i obrazac `analiza_jaza/ocena_jaza.md` sa 328 različitih veština koje fali.
+- Kategorije za ocenu: **J** pravi jaz, **F** van fokusa smera, **N** nije tvrda kompetencija ili je preopšte, **G** greška sistema (ipak se uči). `python -m istrazivanje.analiza_oglasa oceni` iz ocena računa pokrivenost svakog oglasa samo nad onim što je u fokusu smera.
+- U aplikaciji, tab Graf: ispod grafa za jedan oglas je ista informacija i u tabeli.
+- U aplikaciji, tab „5 · Za fakultet“ (admin): nova sekcija 📋 sa tabelom svih oglasa (traži / uči se / J / F / N / G / pokrivenost u fokusu smera) i, za izabrani oglas, tabelom veština → predmet ili FALI sa ocenom zašto fali. „Zastareo sadržaj“ (smer → oglas) je sklopljen, uz napomenu da nije nalaz rada.
+- Ručno sam ocenio svih 328 veština koje fale (J 112, F 141, N 51, G 24). Pokrivenost u fokusu smera je u proseku 81%, a pravi jaz je uglavnom cloud/DevOps (rezultat u 3.10).
 
 <!--
 Šablon za nove unose:
