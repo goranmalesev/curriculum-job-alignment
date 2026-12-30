@@ -3,7 +3,7 @@
 **Projekat 11 — Procena relevantnosti kurikuluma analizom oglasa za posao**
 (*Curriculum Relevance Assessment by Analyzing Job Ads*)
 
-Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 23.12.2026.
+Autor: Goran Malešev (E2 162) · Mentor: Goran Savić · Stanje: 30.12.2026.
 
 ---
 
@@ -517,7 +517,8 @@ Predfilter malo popravlja preciznost, a ne gubi tačna pokrivanja. Druga verzija
 **Srodna pokrivenost (upit 7), primeri:** oglas traži *perform ICT security testing*, a kurikulum uči *execute software tests*; oglas traži Nessus, a kurikulum uči druge alate za penetraciono testiranje (OWASP ZAP, Wireshark).
 
 **Kvalitativno:**
-- Jaz po SPARQL-u (upit 1, bar 3 oglasa) je kratak: network engineering (5 oglasa), automation technology (4), business intelligence i audit techniques (po 3). Tehnologije koje oglasi stvarno traže, a kurikulum ne uči (React, Next.js, Kubernetes, AWS), tu se ne vide, jer ih preširok ESCO pojam proglasi pokrivenim (3.9).
+- Jaz po SPARQL-u (upit 1, bar 3 oglasa) je kratak: network engineering (5 oglasa), automation technology (4), business intelligence i audit techniques (po 3). Tehnologije koje oglasi stvarno traže, a kurikulum ne uči, tu se ne vide iz dva razloga: React (4 oglasa) i Kubernetes (5) nemaju ESCO pojam, pa se porede po nazivu (sistem ih tačno vodi kao jaz), ali ne ulaze u graf, jer su u grafu samo ESCO pojmovi; Next.js i AWS preširok ESCO pojam proglasi pokrivenim (3.9).
+- Git, koji na jednom predmetu (SOA) nije bio vidljiv (3.7), na celom kurikulumu je tačno pokriven predmetima koji ga zaista uče (SIMS, OISISI); isto važi za Python (Metode optimizacije, ORI) i Docker (SOA).
 - ESCO pojmovi za veštine iz materijala predmeta su ponekad pogrešni (*calculate aircraft weight*, *assist children with homework*), pa se u kategorijama pojavljuje i *installing wooden and metal components*. To su greške izbora ESCO pojma, a ne stvarni sadržaj kurikuluma; nisu ručno ispravljane.
 
 ### 3.9 Ručna provera: da li sistem kaže isto što i čovek (10 oglasa)
